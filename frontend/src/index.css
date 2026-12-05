@@ -787,6 +787,50 @@ footer {
   cursor: pointer;
 }
 
+.onboarding-next:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.survey-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  width: 100%;
+  max-width: 1200px;
+  margin: 2.5rem auto 0;
+  padding: clamp(1.25rem, 3vw, 1.75rem);
+  border: 1px solid #2f5a3f;
+  border-radius: 1rem;
+  background: linear-gradient(135deg, #12201a, #111812);
+}
+
+.survey-card .eyebrow {
+  margin-bottom: 0.5rem;
+}
+
+.survey-card h2 {
+  margin: 0 0 0.4rem;
+  font-size: clamp(1.2rem, 2.5vw, 1.6rem);
+  letter-spacing: -0.04em;
+}
+
+.survey-card p:not(.eyebrow) {
+  margin: 0;
+  color: #8b988f;
+  font-size: 0.88rem;
+  line-height: 1.55;
+}
+
+.survey-card-actions {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+}
+
 @media (max-width: 760px) {
   .login-content {
     grid-template-columns: 1fr;
@@ -806,9 +850,14 @@ footer {
   }
 
   .dashboard-heading,
-  .offer-controls {
+  .offer-controls,
+  .survey-card {
     align-items: flex-start;
     flex-direction: column;
+  }
+
+  .survey-card-actions {
+    align-items: flex-start;
   }
 
   .offer-controls .search-field {

@@ -89,6 +89,7 @@ flowchart LR
 | Deployment? | Free: पहली पसंद **Oracle Cloud Always Free VM** (कभी sleep नहीं करता); fallback: Render + Vercel + Neon + Upstash |
 | JWT कहाँ रखें? | httpOnly cookie (JavaScript से चोरी नहीं हो सकता, SSE के साथ भी चलता है) |
 | Post-login onboarding? | EarnSaga जैसा 3-step personalization (gender, age group, device), लेकिन **soft** रखा है: Skip करके भी offers देख सकते हैं; values PostgreSQL में preferences के रूप में रखेंगे |
+| Profile survey? | EarnSaga के 7 सवालों में से सिर्फ़ 3 best (incent experience, VPN usage, joining reason); dashboard card से खुलता है, कभी भी Skip / "Not now"; कोई coins नहीं (wallet सिर्फ़ S2S callback से credit होगा) |
 
 ---
 
@@ -268,6 +269,8 @@ erDiagram
 | POST | `/api/auth/logout` | User | cookie हटाना |
 | GET | `/api/preferences` | User | onboarding preferences और status |
 | PUT | `/api/preferences` | User | onboarding complete या skip save करना |
+| GET | `/api/survey` | User | optional 3-question profile survey का status/answers |
+| PUT | `/api/survey` | User | survey complete या skip save करना (completed answers skip से overwrite नहीं होते) |
 | GET | `/api/offers?search=&platform=&page=&limit=` | User | active offers + backend search |
 | GET | `/api/offers/{id}` | User | details + goals + user का status |
 | POST | `/api/offers/{id}/start` | User | start record + tracking URL (दोबारा पर current state) |

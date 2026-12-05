@@ -14,7 +14,7 @@ Phase 1 is in progress:
 - Initial PostgreSQL schema migration
 - `/api/health` dependency check
 - Google Sign-In with JWT sessions
-- PubScale offer sync, backend search, platform filters, and soft onboarding
+- PubScale offer sync, backend search, platform filters, soft onboarding, and an optional 3-question profile survey
 
 ## Local development
 

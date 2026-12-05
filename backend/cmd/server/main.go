@@ -17,6 +17,7 @@ import (
 	"github.com/nayanN12Verma/earnsaga-lite/backend/internal/offers"
 	"github.com/nayanN12Verma/earnsaga-lite/backend/internal/preferences"
 	"github.com/nayanN12Verma/earnsaga-lite/backend/internal/pubscale"
+	"github.com/nayanN12Verma/earnsaga-lite/backend/internal/survey"
 	"github.com/redis/go-redis/v9"
 )
 
@@ -85,6 +86,7 @@ func main() {
 	offerSync := offers.NewSyncService(db, pubscale.NewClient(cfg.pubscaleAppID, cfg.pubscalePubKey))
 	offerList := offers.NewListService(db)
 	preferenceService := preferences.NewService(db)
+	surveyService := survey.NewService(db)
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/health", healthHandler(db, cache))
@@ -94,6 +96,8 @@ func main() {
 	mux.Handle("GET /api/offers", authService.RequireAuth(offerList.Handler()))
 	mux.Handle("GET /api/preferences", authService.RequireAuth(preferenceService.Handler()))
 	mux.Handle("PUT /api/preferences", authService.RequireAuth(preferenceService.Handler()))
+	mux.Handle("GET /api/survey", authService.RequireAuth(surveyService.GetHandler()))
+	mux.Handle("PUT /api/survey", authService.RequireAuth(surveyService.SaveHandler()))
 	mux.Handle("POST /api/admin/offers/sync", authService.RequireAdmin(offers.ManualSyncHandler(offerSync)))
 	mux.HandleFunc("GET /", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]string{

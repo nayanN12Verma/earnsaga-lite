@@ -49,6 +49,13 @@ type OnboardingDraft = {
   device: string
 }
 
+type SurveyDraft = {
+  step: 1 | 2 | 3
+  incent_experience: string
+  vpn_usage: string
+  join_reason: string
+}
+
 const apiURL = import.meta.env.VITE_API_URL ?? 'http://localhost:8080'
 
 function App() {
@@ -67,6 +74,9 @@ function App() {
   const [page, setPage] = useState(1)
   const [onboarding, setOnboarding] = useState<OnboardingDraft | null>(null)
   const [onboardingError, setOnboardingError] = useState('')
+  const [surveyStatus, setSurveyStatus] = useState<PreferenceStatus | null>(null)
+  const [survey, setSurvey] = useState<SurveyDraft | null>(null)
+  const [surveyError, setSurveyError] = useState('')
 
   useEffect(() => {
     fetch(`${apiURL}/api/auth/me`, { credentials: 'include' })
@@ -180,6 +190,23 @@ function App() {
       })
   }, [user])
 
+  useEffect(() => {
+    if (!user) {
+      setSurveyStatus(null)
+      setSurvey(null)
+      return
+    }
+    fetch(`${apiURL}/api/survey`, { credentials: 'include' })
+      .then(async (response) => {
+        if (!response.ok) {
+          throw new Error('Unable to load the profile survey.')
+        }
+        return (await response.json()) as { status: PreferenceStatus }
+      })
+      .then((data) => setSurveyStatus(data.status))
+      .catch(() => setSurveyStatus(null))
+  }, [user])
+
   async function handleGoogleSuccess(credential: string | undefined) {
     if (!credential) {
       setAuthError('Google did not return a sign-in credential.')
@@ -239,6 +266,35 @@ function App() {
       setOnboarding(null)
     } catch (error) {
       setOnboardingError(error instanceof Error ? error.message : 'Unable to save preferences.')
+    }
+  }
+
+  function updateSurvey(values: Partial<SurveyDraft>) {
+    setSurvey((current) => current ? { ...current, ...values } : current)
+  }
+
+  async function saveSurvey(action: 'complete' | 'skip') {
+    setSurveyError('')
+    try {
+      const response = await fetch(`${apiURL}/api/survey`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({
+          action,
+          incent_experience: survey?.incent_experience,
+          vpn_usage: survey?.vpn_usage,
+          join_reason: survey?.join_reason,
+        }),
+      })
+      if (!response.ok) {
+        throw new Error('Unable to save the survey.')
+      }
+      const data = (await response.json()) as { status: PreferenceStatus }
+      setSurveyStatus(data.status)
+      setSurvey(null)
+    } catch (error) {
+      setSurveyError(error instanceof Error ? error.message : 'Unable to save the survey.')
     }
   }
 
@@ -315,6 +371,31 @@ function App() {
         </div>
       </section>
 
+      {surveyStatus === 'pending' && (
+        <section className="survey-card" aria-labelledby="survey-card-title">
+          <div>
+            <p className="eyebrow">Recommended for you</p>
+            <h2 id="survey-card-title">Complete your profile survey</h2>
+            <p>Answer 3 quick questions so we can understand you better. It is optional and takes about a minute.</p>
+          </div>
+          <div className="survey-card-actions">
+            <button
+              className="primary-button onboarding-next"
+              type="button"
+              onClick={() => {
+                setSurveyError('')
+                setSurvey({ step: 1, incent_experience: '', vpn_usage: '', join_reason: '' })
+              }}
+            >
+              Start survey →
+            </button>
+            <button className="skip-button" type="button" onClick={() => void saveSurvey('skip')}>
+              Not now
+            </button>
+          </div>
+        </section>
+      )}
+
       <section className="offers-section" aria-labelledby="offers-heading">
         <div className="offers-toolbar">
           <div>
@@ -388,6 +469,15 @@ function App() {
           onChange={updateOnboarding}
           onSkip={() => void saveOnboarding('skip')}
           onComplete={() => void saveOnboarding('complete')}
+        />
+      )}
+      {survey && !onboarding && (
+        <SurveyModal
+          draft={survey}
+          error={surveyError}
+          onChange={updateSurvey}
+          onSkip={() => void saveSurvey('skip')}
+          onComplete={() => void saveSurvey('complete')}
         />
       )}
     </>
@@ -528,6 +618,98 @@ function OnboardingModal({
                 onComplete()
               } else {
                 onChange({ step: (draft.step + 1) as OnboardingDraft['step'] })
+              }
+            }}
+          >
+            {isLastStep ? 'Finish →' : 'Next →'}
+          </button>
+        </div>
+      </section>
+    </div>
+  )
+}
+
+function SurveyModal({
+  draft,
+  error,
+  onChange,
+  onSkip,
+  onComplete,
+}: {
+  draft: SurveyDraft
+  error: string
+  onChange: (values: Partial<SurveyDraft>) => void
+  onSkip: () => void
+  onComplete: () => void
+}) {
+  const isLastStep = draft.step === 3
+  const questions = {
+    1: 'Have you worked with any incent app or website before?',
+    2: 'Are you currently using a VPN or proxy?',
+    3: 'What is your main reason for joining this platform?',
+  } as const
+  // Next stays disabled until the current question is answered, but Skip is always available.
+  const answered =
+    (draft.step === 1 && draft.incent_experience !== '') ||
+    (draft.step === 2 && draft.vpn_usage !== '') ||
+    (draft.step === 3 && draft.join_reason !== '')
+
+  return (
+    <div className="onboarding-backdrop" role="dialog" aria-modal="true" aria-labelledby="survey-title">
+      <section className="onboarding-modal">
+        <div className="onboarding-header">
+          <div>
+            <p className="eyebrow">Complete your profile survey</p>
+            <h2 id="survey-title">Question {draft.step} of 3</h2>
+          </div>
+          <button className="skip-button" type="button" onClick={onSkip}>Skip survey</button>
+        </div>
+        <div className="progress-track" aria-label={`Step ${draft.step} of 3`}>
+          <span style={{ width: `${(draft.step / 3) * 100}%` }} />
+        </div>
+        <div className="onboarding-question">
+          <h3>{questions[draft.step]}</h3>
+          {draft.step === 1 && (
+            <div className="onboarding-options">
+              <Option label="Yes, many times" selected={draft.incent_experience === 'many_times'} onClick={() => onChange({ incent_experience: 'many_times' })} />
+              <Option label="Yes, a few times" selected={draft.incent_experience === 'few_times'} onClick={() => onChange({ incent_experience: 'few_times' })} />
+              <Option label="No, never" selected={draft.incent_experience === 'never'} onClick={() => onChange({ incent_experience: 'never' })} />
+              <Option label="Not sure" selected={draft.incent_experience === 'not_sure'} onClick={() => onChange({ incent_experience: 'not_sure' })} />
+            </div>
+          )}
+          {draft.step === 2 && (
+            <div className="onboarding-options">
+              <Option label="Yes" selected={draft.vpn_usage === 'yes'} onClick={() => onChange({ vpn_usage: 'yes' })} />
+              <Option label="No" selected={draft.vpn_usage === 'no'} onClick={() => onChange({ vpn_usage: 'no' })} />
+            </div>
+          )}
+          {draft.step === 3 && (
+            <div className="onboarding-options">
+              <Option label="To earn rewards" selected={draft.join_reason === 'earn_rewards'} onClick={() => onChange({ join_reason: 'earn_rewards' })} />
+              <Option label="To test the system" selected={draft.join_reason === 'test_system'} onClick={() => onChange({ join_reason: 'test_system' })} />
+              <Option label="Other" selected={draft.join_reason === 'other'} onClick={() => onChange({ join_reason: 'other' })} />
+            </div>
+          )}
+        </div>
+        {error && <p className="auth-error" role="alert">{error}</p>}
+        <div className="onboarding-actions">
+          <button
+            className="secondary-button"
+            type="button"
+            disabled={draft.step === 1}
+            onClick={() => onChange({ step: (draft.step - 1) as SurveyDraft['step'] })}
+          >
+            ← Back
+          </button>
+          <button
+            className="primary-button onboarding-next"
+            type="button"
+            disabled={!answered}
+            onClick={() => {
+              if (isLastStep) {
+                onComplete()
+              } else {
+                onChange({ step: (draft.step + 1) as SurveyDraft['step'] })
               }
             }}
           >
