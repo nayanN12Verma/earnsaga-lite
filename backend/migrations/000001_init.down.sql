@@ -1,0 +1,9 @@
+DROP TABLE IF EXISTS events;
+DROP TABLE IF EXISTS s2s_callback_logs;
+DROP TABLE IF EXISTS user_goal_progress;
+DROP TABLE IF EXISTS transactions;
+DROP TABLE IF EXISTS user_offers;
+DROP TABLE IF EXISTS offer_goals;
+DROP TABLE IF EXISTS offers;
+DROP TABLE IF EXISTS wallets;
+DROP TABLE IF EXISTS users;

@@ -1,0 +1,64 @@
+# EarnSaga Lite
+
+EarnSaga Lite is a full-stack rewards platform built for the FullStack Assignment.
+Users will sign in with Google, browse PubScale offers, complete goals, receive
+wallet rewards through S2S callbacks, and see live leaderboard rankings.
+
+## Current status
+
+Phase 1 is in progress:
+
+- React + TypeScript frontend scaffold
+- Go backend scaffold
+- PostgreSQL and Redis development services
+- Initial PostgreSQL schema migration
+- `/api/health` dependency check
+
+## Local development
+
+### Requirements
+
+- Go 1.27+
+- Node.js 20+
+- Docker Desktop
+
+### Start PostgreSQL and Redis
+
+```bash
+docker compose up -d postgres redis
+docker compose run --rm migrate
+```
+
+### Run the backend
+
+```bash
+cd backend
+go mod tidy
+go run ./cmd/server
+```
+
+The backend health endpoint is available at `http://localhost:8080/api/health`.
+The Docker PostgreSQL database is mapped to host port `5433` so it does not
+conflict with an existing local PostgreSQL installation.
+
+### Run the frontend
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+The frontend is available at `http://localhost:5173`.
+
+## Environment variables
+
+Copy the example files before adding local credentials:
+
+```bash
+cp backend/.env.example backend/.env
+cp frontend/.env.example frontend/.env
+```
+
+Never commit `.env` files, Google client secrets, PubScale secrets, or downloaded
+credential JSON files.

@@ -1,0 +1,150 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"log/slog"
+	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/redis/go-redis/v9"
+)
+
+type config struct {
+	port        string
+	databaseURL string
+	redisURL    string
+	frontendURL string
+}
+
+func main() {
+	cfg := config{
+		port:        getenv("PORT", "8080"),
+		databaseURL: getenv("DATABASE_URL", "postgres://earnsaga:earnsaga_dev_password@localhost:5433/earnsaga?sslmode=disable"),
+		redisURL:    getenv("REDIS_URL", "redis://localhost:6379/0"),
+		frontendURL: getenv("FRONTEND_URL", "http://localhost:5173"),
+	}
+
+	logger := slog.New(slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{
+		Level: slog.LevelInfo,
+	}))
+	slog.SetDefault(logger)
+
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	db, err := pgxpool.New(ctx, cfg.databaseURL)
+	if err != nil {
+		logger.Error("create postgres pool", "error", err)
+		os.Exit(1)
+	}
+	defer db.Close()
+
+	redisOptions, err := redis.ParseURL(cfg.redisURL)
+	if err != nil {
+		logger.Error("parse redis url", "error", err)
+		os.Exit(1)
+	}
+	cache := redis.NewClient(redisOptions)
+	defer cache.Close()
+
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /api/health", healthHandler(db, cache))
+	mux.HandleFunc("GET /", func(w http.ResponseWriter, r *http.Request) {
+		writeJSON(w, http.StatusOK, map[string]string{
+			"service": "earnsaga-backend",
+			"status":  "running",
+		})
+	})
+
+	server := &http.Server{
+		Addr:              ":" + cfg.port,
+		Handler:           withCORS(mux, cfg.frontendURL),
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       15 * time.Second,
+		WriteTimeout:      15 * time.Second,
+		IdleTimeout:       60 * time.Second,
+	}
+
+	go func() {
+		logger.Info("backend listening", "port", cfg.port)
+		if err := server.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			logger.Error("http server stopped", "error", err)
+			stop()
+		}
+	}()
+
+	<-ctx.Done()
+	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	if err := server.Shutdown(shutdownCtx); err != nil {
+		logger.Error("graceful shutdown", "error", err)
+	}
+}
+
+func healthHandler(db *pgxpool.Pool, cache *redis.Client) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
+		defer cancel()
+
+		dbErr := db.Ping(ctx)
+		redisErr := cache.Ping(ctx).Err()
+		if dbErr != nil || redisErr != nil {
+			writeJSON(w, http.StatusServiceUnavailable, map[string]any{
+				"status": "degraded",
+				"dependencies": map[string]string{
+					"postgres": dependencyStatus(dbErr),
+					"redis":    dependencyStatus(redisErr),
+				},
+			})
+			return
+		}
+
+		writeJSON(w, http.StatusOK, map[string]any{
+			"status": "ok",
+			"dependencies": map[string]string{
+				"postgres": "ok",
+				"redis":    "ok",
+			},
+		})
+	}
+}
+
+func withCORS(next http.Handler, frontendURL string) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Access-Control-Allow-Origin", frontendURL)
+		w.Header().Set("Access-Control-Allow-Credentials", "true")
+		w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization")
+		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
+		if r.Method == http.MethodOptions {
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+func dependencyStatus(err error) string {
+	if err == nil {
+		return "ok"
+	}
+	return "error"
+}
+
+func writeJSON(w http.ResponseWriter, status int, value any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(value)
+}
+
+func getenv(key, fallback string) string {
+	if value := os.Getenv(key); value != "" {
+		return value
+	}
+	return fallback
+}
