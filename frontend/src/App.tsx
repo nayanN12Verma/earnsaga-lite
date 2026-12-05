@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { GoogleLogin } from '@react-oauth/google'
+import { OfferDetailPage } from './OfferDetailPage'
 
 type ServiceStatus = 'checking' | 'online' | 'offline'
 
@@ -58,8 +59,27 @@ type SurveyDraft = {
 
 const apiURL = import.meta.env.VITE_API_URL ?? 'http://localhost:8080'
 
+// Tiny hash router: "#/offers/42" opens offer 42, anything else is the offers list.
+// Hash routes survive page refresh and work with the browser Back button.
+function parseOfferId(hash: string): number | null {
+  const match = /^#\/offers\/(\d+)$/.exec(hash)
+  return match ? Number(match[1]) : null
+}
+
 function App() {
   const [user, setUser] = useState<User | null>(null)
+  const [offerId, setOfferId] = useState<number | null>(() => parseOfferId(window.location.hash))
+  const handleUnauthorized = useCallback(() => setUser(null), [])
+
+  useEffect(() => {
+    function onHashChange() {
+      setOfferId(parseOfferId(window.location.hash))
+      window.scrollTo(0, 0)
+    }
+    window.addEventListener('hashchange', onHashChange)
+    return () => window.removeEventListener('hashchange', onHashChange)
+  }, [])
+
   const [authChecking, setAuthChecking] = useState(true)
   const [authError, setAuthError] = useState('')
   const [backendStatus, setBackendStatus] = useState<ServiceStatus>('checking')
@@ -112,7 +132,9 @@ function App() {
   }, [query])
 
   useEffect(() => {
-    if (!user) {
+    // Reload the list every time the user comes back from an offer page,
+    // so statuses such as "In progress" are always fresh.
+    if (!user || offerId !== null) {
       return
     }
     const controller = new AbortController()
@@ -153,7 +175,7 @@ function App() {
       .finally(() => setOffersLoading(false))
 
     return () => controller.abort()
-  }, [user, search, platform, page])
+  }, [user, search, platform, page, offerId])
 
   useEffect(() => {
     if (!user) {
@@ -359,6 +381,10 @@ function App() {
         </div>
       </nav>
 
+      {offerId !== null ? (
+        <OfferDetailPage apiURL={apiURL} offerId={offerId} onUnauthorized={handleUnauthorized} />
+      ) : (
+      <>
       <section className="dashboard-heading">
         <div>
           <p className="eyebrow">Welcome back, {user.name.split(' ')[0]}.</p>
@@ -456,6 +482,8 @@ function App() {
           </div>
         )}
       </section>
+      </>
+      )}
 
       <footer>
         <span>EarnSaga Lite</span>
@@ -515,7 +543,7 @@ function OfferCard({ offer }: { offer: Offer }) {
     maximumFractionDigits: 2,
   })
   return (
-    <article className="offer-card">
+    <a className="offer-card" href={`#/offers/${offer.id}`} aria-label={`View ${offer.name}`}>
       <div className="offer-card-top">
         <div className="offer-icon">
           {offer.icon_url ? <img src={offer.icon_url} alt="" /> : <span>{offer.name.charAt(0)}</span>}
@@ -532,7 +560,8 @@ function OfferCard({ offer }: { offer: Offer }) {
         <span className="goal-count">{offer.goal_count} {offer.goal_count === 1 ? 'step' : 'steps'}</span>
       </div>
       {offer.status === 'in_progress' && <span className="progress-label">In progress</span>}
-    </article>
+      {offer.status === 'completed' && <span className="progress-label">Completed</span>}
+    </a>
   )
 }
 

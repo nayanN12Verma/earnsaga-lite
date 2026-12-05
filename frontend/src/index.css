@@ -881,3 +881,274 @@ footer {
     display: none;
   }
 }
+
+/* ---------- Offer details page ---------- */
+a.offer-card {
+  color: inherit;
+  text-decoration: none;
+}
+
+.offer-detail {
+  width: 100%;
+  max-width: 860px;
+  margin: 2rem auto 4rem;
+}
+
+.back-link {
+  display: inline-block;
+  margin-bottom: 1.5rem;
+  color: #8fa697;
+  font-size: 0.9rem;
+  text-decoration: none;
+}
+
+.back-link:hover {
+  color: #55d28c;
+}
+
+.detail-skeleton {
+  height: 360px;
+  border: 1px solid #203127;
+  border-radius: 1rem;
+  background: linear-gradient(90deg, #111812, #172219, #111812);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s infinite linear;
+}
+
+.detail-header {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  padding: clamp(1.25rem, 3vw, 2rem);
+  border: 1px solid #203127;
+  border-radius: 1.25rem;
+  background: #111812;
+}
+
+.detail-icon {
+  display: grid;
+  width: 5.5rem;
+  height: 5.5rem;
+  flex-shrink: 0;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 1.2rem;
+  color: #55d28c;
+  background: #1b2920;
+  font-size: 2rem;
+  font-weight: 800;
+}
+
+.detail-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.detail-title {
+  min-width: 0;
+  flex: 1;
+}
+
+.detail-title h1 {
+  margin: 0.6rem 0 0.8rem;
+  font-size: clamp(1.5rem, 4vw, 2.3rem);
+  overflow-wrap: anywhere;
+}
+
+.detail-badges {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.detail-badges .progress-label {
+  position: static;
+}
+
+.detail-payout strong {
+  color: #55d28c;
+  font-size: 1.6rem;
+}
+
+.detail-payout strong small {
+  color: #9ab0a0;
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+.detail-block {
+  margin-top: 1.5rem;
+  padding: clamp(1.25rem, 3vw, 1.75rem);
+  border: 1px solid #203127;
+  border-radius: 1.25rem;
+  background: #0f1511;
+}
+
+.detail-block h2 {
+  margin: 0 0 1rem;
+  font-size: 1.15rem;
+}
+
+.detail-description {
+  margin: 0;
+  color: #a7b5ac;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.link-button {
+  margin-top: 0.75rem;
+  padding: 0;
+  border: 0;
+  color: #55d28c;
+  background: none;
+  cursor: pointer;
+  font-weight: 650;
+}
+
+.goal-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.goal-item {
+  display: flex;
+  gap: 1rem;
+  padding: 1rem;
+  border: 1px solid #203127;
+  border-radius: 1rem;
+  background: #111812;
+}
+
+.goal-item.done {
+  border-color: #2f5a3f;
+  background: #12201a;
+}
+
+.goal-marker {
+  display: grid;
+  width: 2rem;
+  height: 2rem;
+  flex-shrink: 0;
+  place-items: center;
+  border-radius: 50%;
+  color: #8fa697;
+  background: #1b2920;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.goal-item.done .goal-marker {
+  color: #0b0d0c;
+  background: #55d28c;
+}
+
+.goal-body {
+  min-width: 0;
+  flex: 1;
+}
+
+.goal-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.goal-heading h3 {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.goal-reward {
+  flex-shrink: 0;
+  color: #55d28c;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.goal-instructions {
+  margin: 0.6rem 0 0;
+  color: #8fa697;
+  font-size: 0.9rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.goal-done-label {
+  display: inline-block;
+  margin-top: 0.6rem;
+  color: #55d28c;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.cta-button {
+  min-width: 11rem;
+  padding: 0.95rem 1.5rem;
+  border: 0;
+  border-radius: 0.8rem;
+  color: #0b0d0c;
+  background: #55d28c;
+  cursor: pointer;
+  font-size: 1rem;
+  font-weight: 750;
+}
+
+.cta-button:disabled {
+  cursor: default;
+}
+
+.cta-button.in-progress {
+  color: #e4bf68;
+  border: 1px solid #5c4d22;
+  background: #211c0e;
+}
+
+.cta-button.completed {
+  color: #8fa697;
+  background: #1b2920;
+}
+
+.detail-cta-sticky {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .detail-header {
+    flex-wrap: wrap;
+  }
+
+  .detail-cta-desktop {
+    display: none;
+  }
+
+  .detail-cta-sticky {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    display: block;
+    margin: 1.5rem -1.25rem 0;
+    padding: 0.9rem 1.25rem;
+    border-top: 1px solid #203127;
+    background: rgba(11, 13, 12, 0.96);
+  }
+
+  .detail-cta-sticky .cta-button {
+    width: 100%;
+  }
+}
+
+@keyframes shimmer {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}

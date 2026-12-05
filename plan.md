@@ -267,6 +267,7 @@ erDiagram
 | POST | `/api/auth/google` | — | Google ID token → user create/return → JWT cookie |
 | GET | `/api/auth/me` | User | logged-in user की info |
 | POST | `/api/auth/logout` | User | cookie हटाना |
+| GET | `/api/offers/{id}` | User | offer details + goals (क्रम में) + user status + goal-wise completed |
 | GET | `/api/preferences` | User | onboarding preferences और status |
 | PUT | `/api/preferences` | User | onboarding complete या skip save करना |
 | GET | `/api/survey` | User | optional 3-question profile survey का status/answers |
@@ -511,8 +512,8 @@ Frontend pages: `/login`, `/` (offers), `/offers/:id`, `/wallet`, `/leaderboard`
 - Instructions में `<script>` → text जैसा दिखता है, चलता नहीं
 
 **Done कब मानें**
-- [ ] PDF के सारे fields दिखते हैं
-- [ ] CTA status के हिसाब से बदलता है
+- [x] PDF के सारे fields दिखते हैं
+- [x] CTA status के हिसाब से बदलता है (Start Offer button Phase 6 में wire होगा)
 
 ---
 
@@ -821,9 +822,9 @@ Frontend pages: `/login`, `/` (offers), `/offers/:id`, `/wallet`, `/leaderboard`
 | 2b | Re-sync → update, no duplicates | 3 | ✅ |
 | 3a | सिर्फ़ active/available offers | 4 | ✅ |
 | 3b | नाम से search, backend से | 4 | ✅ |
-| 4a | Name, icon, description, total payout, goals | 5 | ⬜ |
-| 4b | Goal: title, instructions, reward | 5 | ⬜ |
-| 4c | CTA: Start Offer / In Progress | 5 | ⬜ |
+| 4a | Name, icon, description, total payout, goals | 5 | ✅ |
+| 4b | Goal: title, instructions, reward | 5 | ✅ |
+| 4c | CTA: Start Offer / In Progress | 5 | 🟡 (In Progress/Completed ✅, Start click Phase 6) |
 | 5a | Start record | 6 | ⬜ |
 | 5b | एक start प्रति user प्रति offer | 6 | ⬜ |
 | 5c | trk_url में user ID replace | 6 | ⬜ |
