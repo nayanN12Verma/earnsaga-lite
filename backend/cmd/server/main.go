@@ -14,6 +14,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/joho/godotenv"
 	"github.com/nayanN12Verma/earnsaga-lite/backend/internal/auth"
+	"github.com/nayanN12Verma/earnsaga-lite/backend/internal/offers"
+	"github.com/nayanN12Verma/earnsaga-lite/backend/internal/pubscale"
 	"github.com/redis/go-redis/v9"
 )
 
@@ -26,6 +28,9 @@ type config struct {
 	jwtSecret      string
 	jwtTTL         time.Duration
 	secureCookies  bool
+	pubscaleAppID  string
+	pubscalePubKey string
+	offerSyncEvery time.Duration
 }
 
 func main() {
@@ -40,6 +45,9 @@ func main() {
 		jwtSecret:      getenv("JWT_SECRET", ""),
 		jwtTTL:         parseDuration(getenv("JWT_TTL", "168h"), 7*24*time.Hour),
 		secureCookies:  getenv("COOKIE_SECURE", "false") == "true",
+		pubscaleAppID:  getenv("PUBSCALE_APP_ID", ""),
+		pubscalePubKey: getenv("PUBSCALE_PUB_KEY", ""),
+		offerSyncEvery: parseDuration(getenv("OFFER_SYNC_INTERVAL", "5m"), 5*time.Minute),
 	}
 
 	logger := slog.New(slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{
@@ -73,12 +81,14 @@ func main() {
 		cfg.jwtTTL,
 		cfg.secureCookies,
 	)
+	offerSync := offers.NewSyncService(db, pubscale.NewClient(cfg.pubscaleAppID, cfg.pubscalePubKey))
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/health", healthHandler(db, cache))
 	mux.Handle("POST /api/auth/google", authService.GoogleLoginHandler())
 	mux.Handle("GET /api/auth/me", authService.RequireAuth(authService.MeHandler()))
 	mux.Handle("POST /api/auth/logout", authService.RequireAuth(authService.LogoutHandler()))
+	mux.Handle("POST /api/admin/offers/sync", authService.RequireAdmin(offers.ManualSyncHandler(offerSync)))
 	mux.HandleFunc("GET /", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]string{
 			"service": "earnsaga-backend",
@@ -102,6 +112,7 @@ func main() {
 			stop()
 		}
 	}()
+	go runOfferSync(ctx, offerSync, cfg.offerSyncEvery, logger)
 
 	<-ctx.Done()
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
@@ -179,4 +190,27 @@ func parseDuration(value string, fallback time.Duration) time.Duration {
 		return fallback
 	}
 	return duration
+}
+
+func runOfferSync(ctx context.Context, syncer *offers.SyncService, interval time.Duration, logger *slog.Logger) {
+	for {
+		result, err := syncer.Sync(ctx)
+		if err != nil {
+			logger.Error("PubScale offer sync failed", "error", err)
+		} else {
+			logger.Info("PubScale offers synchronized",
+				"fetched", result.Fetched,
+				"upserted", result.Upserted,
+				"deactivated", result.Deactivated,
+			)
+		}
+
+		timer := time.NewTimer(interval)
+		select {
+		case <-ctx.Done():
+			timer.Stop()
+			return
+		case <-timer.C:
+		}
+	}
 }

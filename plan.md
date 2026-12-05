@@ -437,9 +437,9 @@ Frontend pages: `/login`, `/` (offers), `/offers/:id`, `/wallet`, `/leaderboard`
 - Active rule के सारे cases
 
 **Done कब मानें**
-- [ ] Sync के बाद DB में ~2861 offers और उनके goals
-- [ ] दोबारा sync → कोई duplicate नहीं
-- [ ] हर 5 मिनट अपने आप sync
+- [x] Sync के बाद sandbox inventory (test के समय 2823 offers और 11138 goals) DB में
+- [x] दोबारा sync → कोई duplicate नहीं
+- [x] हर 5 मिनट अपने आप sync
 
 ---
 
@@ -807,12 +807,12 @@ Frontend pages: `/login`, `/` (offers), `/offers/:id`, `/wallet`, `/leaderboard`
 
 | # | PDF Requirement | Phase | Status |
 |---|---|---|---|
-| 1a | Sign in with Google | 2 | ⬜ |
-| 1b | User नहीं → create, है → return | 2 | ⬜ |
-| 1c | JWT persist | 2 | ⬜ |
-| 1d | Protected routes | 2 | ⬜ |
-| 2a | PubScale sandbox से fetch + DB store | 3 | ⬜ |
-| 2b | Re-sync → update, no duplicates | 3 | ⬜ |
+| 1a | Sign in with Google | 2 | ✅ |
+| 1b | User नहीं → create, है → return | 2 | ✅ |
+| 1c | JWT persist | 2 | ✅ |
+| 1d | Protected routes | 2 | ✅ |
+| 2a | PubScale sandbox से fetch + DB store | 3 | ✅ |
+| 2b | Re-sync → update, no duplicates | 3 | ✅ |
 | 3a | सिर्फ़ active/available offers | 4 | ⬜ |
 | 3b | नाम से search, backend से | 4 | ⬜ |
 | 4a | Name, icon, description, total payout, goals | 5 | ⬜ |

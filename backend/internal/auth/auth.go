@@ -218,6 +218,26 @@ func (s *Service) RequireAuth(next http.Handler) http.Handler {
 	})
 }
 
+func (s *Service) RequireAdmin(next http.Handler) http.Handler {
+	return s.RequireAuth(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		userID, ok := UserIDFromContext(r.Context())
+		if !ok {
+			writeError(w, http.StatusUnauthorized, "authentication required")
+			return
+		}
+		user, err := s.GetUser(r.Context(), userID)
+		if err != nil {
+			writeError(w, http.StatusUnauthorized, "user not found")
+			return
+		}
+		if !user.IsAdmin {
+			writeError(w, http.StatusForbidden, "admin access required")
+			return
+		}
+		next.ServeHTTP(w, r)
+	}))
+}
+
 func UserIDFromContext(ctx context.Context) (string, bool) {
 	userID, ok := ctx.Value(userIDKey{}).(string)
 	return userID, ok
