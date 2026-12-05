@@ -82,12 +82,14 @@ func main() {
 		cfg.secureCookies,
 	)
 	offerSync := offers.NewSyncService(db, pubscale.NewClient(cfg.pubscaleAppID, cfg.pubscalePubKey))
+	offerList := offers.NewListService(db)
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/health", healthHandler(db, cache))
 	mux.Handle("POST /api/auth/google", authService.GoogleLoginHandler())
 	mux.Handle("GET /api/auth/me", authService.RequireAuth(authService.MeHandler()))
 	mux.Handle("POST /api/auth/logout", authService.RequireAuth(authService.LogoutHandler()))
+	mux.Handle("GET /api/offers", authService.RequireAuth(offerList.Handler()))
 	mux.Handle("POST /api/admin/offers/sync", authService.RequireAdmin(offers.ManualSyncHandler(offerSync)))
 	mux.HandleFunc("GET /", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]string{

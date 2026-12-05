@@ -472,9 +472,9 @@ Frontend pages: `/login`, `/` (offers), `/offers/:id`, `/wallet`, `/leaderboard`
 - Frontend: search type करने पर API call (debounced), cards render
 
 **Done कब मानें**
-- [ ] सिर्फ़ active offers दिखते हैं
-- [ ] Search backend से चलता है
-- [ ] Mobile और desktop दोनों पर अच्छा दिखता है
+- [x] सिर्फ़ active offers दिखते हैं
+- [x] Search backend से चलता है
+- [x] Mobile और desktop दोनों पर अच्छा दिखता है
 
 ---
 
@@ -813,8 +813,8 @@ Frontend pages: `/login`, `/` (offers), `/offers/:id`, `/wallet`, `/leaderboard`
 | 1d | Protected routes | 2 | ✅ |
 | 2a | PubScale sandbox से fetch + DB store | 3 | ✅ |
 | 2b | Re-sync → update, no duplicates | 3 | ✅ |
-| 3a | सिर्फ़ active/available offers | 4 | ⬜ |
-| 3b | नाम से search, backend से | 4 | ⬜ |
+| 3a | सिर्फ़ active/available offers | 4 | ✅ |
+| 3b | नाम से search, backend से | 4 | ✅ |
 | 4a | Name, icon, description, total payout, goals | 5 | ⬜ |
 | 4b | Goal: title, instructions, reward | 5 | ⬜ |
 | 4c | CTA: Start Offer / In Progress | 5 | ⬜ |

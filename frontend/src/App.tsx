@@ -19,6 +19,27 @@ type User = {
   is_admin: boolean
 }
 
+type Platform = 'all' | 'android' | 'ios' | 'web'
+
+type Offer = {
+  id: number
+  name: string
+  description: string
+  icon_url: string
+  offer_type: string
+  os: string
+  payout_coins: number
+  goal_count: number
+  status?: 'in_progress' | 'completed'
+}
+
+type OffersResponse = {
+  offers: Offer[]
+  total: number
+  page: number
+  limit: number
+}
+
 const apiURL = import.meta.env.VITE_API_URL ?? 'http://localhost:8080'
 
 function App() {
@@ -27,6 +48,14 @@ function App() {
   const [authError, setAuthError] = useState('')
   const [backendStatus, setBackendStatus] = useState<ServiceStatus>('checking')
   const [health, setHealth] = useState<HealthResponse | null>(null)
+  const [offers, setOffers] = useState<Offer[]>([])
+  const [offersTotal, setOffersTotal] = useState(0)
+  const [offersLoading, setOffersLoading] = useState(false)
+  const [offersError, setOffersError] = useState('')
+  const [query, setQuery] = useState('')
+  const [search, setSearch] = useState('')
+  const [platform, setPlatform] = useState<Platform>(detectPlatform())
+  const [page, setPage] = useState(1)
 
   useEffect(() => {
     fetch(`${apiURL}/api/auth/me`, { credentials: 'include' })
@@ -52,6 +81,58 @@ function App() {
       })
       .catch(() => setBackendStatus('offline'))
   }, [user])
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setSearch(query.trim())
+      setPage(1)
+    }, 300)
+    return () => window.clearTimeout(timer)
+  }, [query])
+
+  useEffect(() => {
+    if (!user) {
+      return
+    }
+    const controller = new AbortController()
+    const params = new URLSearchParams({
+      search,
+      platform,
+      page: String(page),
+      limit: '12',
+    })
+    setOffersLoading(true)
+    setOffersError('')
+    fetch(`${apiURL}/api/offers?${params.toString()}`, {
+      credentials: 'include',
+      signal: controller.signal,
+    })
+      .then(async (response) => {
+        if (response.status === 401) {
+          setUser(null)
+          return null
+        }
+        if (!response.ok) {
+          throw new Error('Unable to load offers.')
+        }
+        return (await response.json()) as OffersResponse
+      })
+      .then((data) => {
+        if (data) {
+          setOffers(data.offers)
+          setOffersTotal(data.total)
+        }
+      })
+      .catch((error: unknown) => {
+        if (error instanceof DOMException && error.name === 'AbortError') {
+          return
+        }
+        setOffersError(error instanceof Error ? error.message : 'Unable to load offers.')
+      })
+      .finally(() => setOffersLoading(false))
+
+    return () => controller.abort()
+  }, [user, search, platform, page])
 
   async function handleGoogleSuccess(credential: string | undefined) {
     if (!credential) {
@@ -128,6 +209,8 @@ function App() {
     )
   }
 
+  const totalPages = Math.max(1, Math.ceil(offersTotal / 12))
+
   return (
     <main className="app-shell">
       <nav className="topbar">
@@ -143,38 +226,82 @@ function App() {
         </div>
       </nav>
 
-      <section className="hero">
-        <div className="hero-copy">
-          <p className="eyebrow">Play. Complete. Earn.</p>
-          <h1>Your rewards journey starts here.</h1>
-          <p className="hero-text">
-            Discover tasks, complete offers, and build your rewards balance in
-            one simple place.
-          </p>
-          <button className="primary-button" type="button" disabled>
-            Explore offers <span>→</span>
-          </button>
-          <p className="muted-note">Signed in as {user.email}</p>
+      <section className="dashboard-heading">
+        <div>
+          <p className="eyebrow">Welcome back, {user.name.split(' ')[0]}.</p>
+          <h1>Find your next reward.</h1>
+          <p className="hero-text">Choose an offer, complete the steps, and earn coins.</p>
+        </div>
+        <div className="compact-status">
+          <span className={`status-dot ${backendStatus}`} />
+          <span>{backendStatus === 'online' ? 'All systems operational' : 'Checking systems…'}</span>
+        </div>
+      </section>
+
+      <section className="offers-section" aria-labelledby="offers-heading">
+        <div className="offers-toolbar">
+          <div>
+            <p className="eyebrow">Curated for you</p>
+            <h2 id="offers-heading">Available offers</h2>
+          </div>
+          <span className="offer-count">{offersTotal.toLocaleString()} offers</span>
         </div>
 
-        <div className="status-card">
-          <div className="card-heading">
-            <span className="live-dot" />
-            <span>System status</span>
-          </div>
-          <h2>{backendStatus === 'online' ? 'Everything is ready.' : 'Connecting to services…'}</h2>
-          <p>We are setting up the foundations for your earning experience.</p>
-          <div className="service-list">
-            <ServiceRow label="Go backend" status={backendStatus} />
-            <ServiceRow label="PostgreSQL" status={health?.dependencies?.postgres === 'ok' ? 'online' : backendStatus === 'checking' ? 'checking' : 'offline'} />
-            <ServiceRow label="Redis cache" status={health?.dependencies?.redis === 'ok' ? 'online' : backendStatus === 'checking' ? 'checking' : 'offline'} />
+        <div className="offer-controls">
+          <label className="search-field">
+            <span className="sr-only">Search offers by name</span>
+            <span className="search-icon">⌕</span>
+            <input
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Search offers by name"
+              type="search"
+            />
+          </label>
+          <div className="platform-chips" aria-label="Filter offers by platform">
+            {(['all', 'android', 'ios', 'web'] as Platform[]).map((value) => (
+              <button
+                className={platform === value ? 'platform-chip active' : 'platform-chip'}
+                key={value}
+                type="button"
+                onClick={() => {
+                  setPlatform(value)
+                  setPage(1)
+                }}
+              >
+                {value === 'all' ? 'All' : value === 'ios' ? 'iOS' : value[0].toUpperCase() + value.slice(1)}
+              </button>
+            ))}
           </div>
         </div>
+
+        {offersLoading && <OfferGridSkeleton />}
+        {!offersLoading && offersError && <p className="state-message error-state">{offersError}</p>}
+        {!offersLoading && !offersError && offers.length === 0 && (
+          <p className="state-message">No offers found. Try a different search or platform.</p>
+        )}
+        {!offersLoading && !offersError && offers.length > 0 && (
+          <div className="offer-grid">
+            {offers.map((offer) => <OfferCard key={offer.id} offer={offer} />)}
+          </div>
+        )}
+
+        {totalPages > 1 && (
+          <div className="pagination">
+            <button type="button" disabled={page === 1} onClick={() => setPage((current) => current - 1)}>
+              Previous
+            </button>
+            <span>Page {page} of {totalPages}</span>
+            <button type="button" disabled={page === totalPages} onClick={() => setPage((current) => current + 1)}>
+              Next
+            </button>
+          </div>
+        )}
       </section>
 
       <footer>
         <span>EarnSaga Lite</span>
-        <span>Rewards made simple.</span>
+        <span>Signed in as {user.email}</span>
       </footer>
     </main>
   )
@@ -189,6 +316,53 @@ function ServiceRow({ label, status }: { label: string; status: ServiceStatus })
         <span className="status-dot" />
         {labelForStatus}
       </span>
+    </div>
+  )
+}
+
+function detectPlatform(): Platform {
+  if (typeof navigator === 'undefined') {
+    return 'web'
+  }
+  if (/android/i.test(navigator.userAgent)) {
+    return 'android'
+  }
+  if (/iphone|ipad|ipod/i.test(navigator.userAgent)) {
+    return 'ios'
+  }
+  return 'web'
+}
+
+function OfferCard({ offer }: { offer: Offer }) {
+  const payout = offer.payout_coins.toLocaleString(undefined, {
+    maximumFractionDigits: 2,
+  })
+  return (
+    <article className="offer-card">
+      <div className="offer-card-top">
+        <div className="offer-icon">
+          {offer.icon_url ? <img src={offer.icon_url} alt="" /> : <span>{offer.name.charAt(0)}</span>}
+        </div>
+        <span className="platform-badge">{offer.os}</span>
+      </div>
+      <h3>{offer.name}</h3>
+      <p className="offer-description">{offer.description || 'Complete this offer to earn rewards.'}</p>
+      <div className="offer-card-bottom">
+        <div>
+          <span className="reward-label">Earn up to</span>
+          <strong>{payout} <small>Coins</small></strong>
+        </div>
+        <span className="goal-count">{offer.goal_count} {offer.goal_count === 1 ? 'step' : 'steps'}</span>
+      </div>
+      {offer.status === 'in_progress' && <span className="progress-label">In progress</span>}
+    </article>
+  )
+}
+
+function OfferGridSkeleton() {
+  return (
+    <div className="offer-grid" aria-label="Loading offers">
+      {Array.from({ length: 6 }, (_, index) => <div className="offer-skeleton" key={index} />)}
     </div>
   )
 }
