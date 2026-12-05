@@ -88,6 +88,7 @@ flowchart LR
 | Backend library? | **go-kit** (PDF में preferred) |
 | Deployment? | Free: पहली पसंद **Oracle Cloud Always Free VM** (कभी sleep नहीं करता); fallback: Render + Vercel + Neon + Upstash |
 | JWT कहाँ रखें? | httpOnly cookie (JavaScript से चोरी नहीं हो सकता, SSE के साथ भी चलता है) |
+| Post-login onboarding? | EarnSaga जैसा 3-step personalization (gender, age group, device), लेकिन **soft** रखा है: Skip करके भी offers देख सकते हैं; values PostgreSQL में preferences के रूप में रखेंगे |
 
 ---
 
@@ -265,6 +266,8 @@ erDiagram
 | POST | `/api/auth/google` | — | Google ID token → user create/return → JWT cookie |
 | GET | `/api/auth/me` | User | logged-in user की info |
 | POST | `/api/auth/logout` | User | cookie हटाना |
+| GET | `/api/preferences` | User | onboarding preferences और status |
+| PUT | `/api/preferences` | User | onboarding complete या skip save करना |
 | GET | `/api/offers?search=&platform=&page=&limit=` | User | active offers + backend search |
 | GET | `/api/offers/{id}` | User | details + goals + user का status |
 | POST | `/api/offers/{id}/start` | User | start record + tracking URL (दोबारा पर current state) |

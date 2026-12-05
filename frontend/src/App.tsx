@@ -40,6 +40,15 @@ type OffersResponse = {
   limit: number
 }
 
+type PreferenceStatus = 'pending' | 'completed' | 'skipped'
+
+type OnboardingDraft = {
+  step: 1 | 2 | 3
+  gender: string
+  age_group: string
+  device: string
+}
+
 const apiURL = import.meta.env.VITE_API_URL ?? 'http://localhost:8080'
 
 function App() {
@@ -56,6 +65,8 @@ function App() {
   const [search, setSearch] = useState('')
   const [platform, setPlatform] = useState<Platform>(detectPlatform())
   const [page, setPage] = useState(1)
+  const [onboarding, setOnboarding] = useState<OnboardingDraft | null>(null)
+  const [onboardingError, setOnboardingError] = useState('')
 
   useEffect(() => {
     fetch(`${apiURL}/api/auth/me`, { credentials: 'include' })
@@ -134,6 +145,41 @@ function App() {
     return () => controller.abort()
   }, [user, search, platform, page])
 
+  useEffect(() => {
+    if (!user) {
+      setOnboarding(null)
+      return
+    }
+    fetch(`${apiURL}/api/preferences`, { credentials: 'include' })
+      .then(async (response) => {
+        if (!response.ok) {
+          throw new Error('Unable to load your preferences.')
+        }
+        return (await response.json()) as {
+          status: PreferenceStatus
+          gender: string
+          age_group: string
+          device: string
+        }
+      })
+      .then((preferences) => {
+        if (preferences.device === 'ios' || preferences.device === 'android') {
+          setPlatform(preferences.device)
+        }
+        if (preferences.status === 'pending') {
+          setOnboarding({
+            step: 1,
+            gender: preferences.gender,
+            age_group: preferences.age_group,
+            device: preferences.device,
+          })
+        }
+      })
+      .catch((error: unknown) => {
+        setOnboardingError(error instanceof Error ? error.message : 'Unable to load preferences.')
+      })
+  }, [user])
+
   async function handleGoogleSuccess(credential: string | undefined) {
     if (!credential) {
       setAuthError('Google did not return a sign-in credential.')
@@ -164,6 +210,36 @@ function App() {
       credentials: 'include',
     })
     setUser(null)
+  }
+
+  function updateOnboarding(values: Partial<OnboardingDraft>) {
+    setOnboarding((current) => current ? { ...current, ...values } : current)
+  }
+
+  async function saveOnboarding(action: 'complete' | 'skip') {
+    setOnboardingError('')
+    try {
+      const response = await fetch(`${apiURL}/api/preferences`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({
+          action,
+          gender: onboarding?.gender,
+          age_group: onboarding?.age_group,
+          device: onboarding?.device,
+        }),
+      })
+      if (!response.ok) {
+        throw new Error('Unable to save preferences.')
+      }
+      if (action === 'complete' && onboarding?.device) {
+        setPlatform(onboarding.device === 'ios' || onboarding.device === 'android' ? onboarding.device : detectPlatform())
+      }
+      setOnboarding(null)
+    } catch (error) {
+      setOnboardingError(error instanceof Error ? error.message : 'Unable to save preferences.')
+    }
   }
 
   if (authChecking) {
@@ -212,7 +288,8 @@ function App() {
   const totalPages = Math.max(1, Math.ceil(offersTotal / 12))
 
   return (
-    <main className="app-shell">
+    <>
+      <main className="app-shell">
       <nav className="topbar">
         <a className="brand" href="/" aria-label="EarnSaga Lite home">
           <span className="brand-mark">E</span>
@@ -303,7 +380,17 @@ function App() {
         <span>EarnSaga Lite</span>
         <span>Signed in as {user.email}</span>
       </footer>
-    </main>
+      </main>
+      {onboarding && (
+        <OnboardingModal
+          draft={onboarding}
+          error={onboardingError}
+          onChange={updateOnboarding}
+          onSkip={() => void saveOnboarding('skip')}
+          onComplete={() => void saveOnboarding('complete')}
+        />
+      )}
+    </>
   )
 }
 
@@ -364,6 +451,100 @@ function OfferGridSkeleton() {
     <div className="offer-grid" aria-label="Loading offers">
       {Array.from({ length: 6 }, (_, index) => <div className="offer-skeleton" key={index} />)}
     </div>
+  )
+}
+
+function OnboardingModal({
+  draft,
+  error,
+  onChange,
+  onSkip,
+  onComplete,
+}: {
+  draft: OnboardingDraft
+  error: string
+  onChange: (values: Partial<OnboardingDraft>) => void
+  onSkip: () => void
+  onComplete: () => void
+}) {
+  const isLastStep = draft.step === 3
+  const title = draft.step === 1 ? 'What is your gender?' : draft.step === 2 ? 'How old are you?' : 'What device do you use?'
+  const progress = `${(draft.step / 3) * 100}%`
+
+  return (
+    <div className="onboarding-backdrop" role="dialog" aria-modal="true" aria-labelledby="onboarding-title">
+      <section className="onboarding-modal">
+        <div className="onboarding-header">
+          <div>
+            <p className="eyebrow">Let&apos;s personalize your offers</p>
+            <h2 id="onboarding-title">Question {draft.step} of 3</h2>
+          </div>
+          <button className="skip-button" type="button" onClick={onSkip}>Skip</button>
+        </div>
+        <div className="progress-track" aria-label={`Step ${draft.step} of 3`}>
+          <span style={{ width: progress }} />
+        </div>
+        <div className="onboarding-question">
+          <h3>{title}</h3>
+          {draft.step === 1 && (
+            <div className="onboarding-options">
+              <Option label="♀  Female" selected={draft.gender === 'female'} onClick={() => onChange({ gender: 'female' })} />
+              <Option label="♂  Male" selected={draft.gender === 'male'} onClick={() => onChange({ gender: 'male' })} />
+              <Option label="Prefer not to say" selected={draft.gender === 'prefer_not_to_say'} onClick={() => onChange({ gender: 'prefer_not_to_say' })} />
+            </div>
+          )}
+          {draft.step === 2 && (
+            <div className="onboarding-options age-options">
+              <Option label="16–20" selected={draft.age_group === '16_20'} onClick={() => onChange({ age_group: '16_20' })} />
+              <Option label="21–29" selected={draft.age_group === '21_29'} onClick={() => onChange({ age_group: '21_29' })} />
+              <Option label="30–49" selected={draft.age_group === '30_49'} onClick={() => onChange({ age_group: '30_49' })} />
+              <Option label="50+" selected={draft.age_group === '50_plus'} onClick={() => onChange({ age_group: '50_plus' })} />
+              <Option label="Prefer not to say" selected={draft.age_group === 'prefer_not_to_say'} onClick={() => onChange({ age_group: 'prefer_not_to_say' })} />
+            </div>
+          )}
+          {draft.step === 3 && (
+            <div className="onboarding-options device-options">
+              <Option label="  iOS" selected={draft.device === 'ios'} onClick={() => onChange({ device: 'ios' })} />
+              <Option label="▣  Android" selected={draft.device === 'android'} onClick={() => onChange({ device: 'android' })} />
+              <Option label="I don't have either" selected={draft.device === 'neither'} onClick={() => onChange({ device: 'neither' })} />
+            </div>
+          )}
+        </div>
+        {error && <p className="auth-error" role="alert">{error}</p>}
+        <div className="onboarding-actions">
+          <button
+            className="secondary-button"
+            type="button"
+            disabled={draft.step === 1}
+            onClick={() => onChange({ step: (draft.step - 1) as OnboardingDraft['step'] })}
+          >
+            ← Back
+          </button>
+          <button
+            className="primary-button onboarding-next"
+            type="button"
+            onClick={() => {
+              if (isLastStep) {
+                onComplete()
+              } else {
+                onChange({ step: (draft.step + 1) as OnboardingDraft['step'] })
+              }
+            }}
+          >
+            {isLastStep ? 'Finish →' : 'Next →'}
+          </button>
+        </div>
+      </section>
+    </div>
+  )
+}
+
+function Option({ label, selected, onClick }: { label: string; selected: boolean; onClick: () => void }) {
+  return (
+    <button className={selected ? 'onboarding-option selected' : 'onboarding-option'} type="button" aria-pressed={selected} onClick={onClick}>
+      <span className="option-indicator">{selected ? '●' : '○'}</span>
+      <span>{label}</span>
+    </button>
   )
 }
 

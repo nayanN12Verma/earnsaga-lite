@@ -13,6 +13,8 @@ Phase 1 is in progress:
 - PostgreSQL and Redis development services
 - Initial PostgreSQL schema migration
 - `/api/health` dependency check
+- Google Sign-In with JWT sessions
+- PubScale offer sync, backend search, platform filters, and soft onboarding
 
 ## Local development
 

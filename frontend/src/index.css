@@ -639,6 +639,154 @@ footer {
   white-space: nowrap;
 }
 
+.onboarding-backdrop {
+  position: fixed;
+  z-index: 10;
+  inset: 0;
+  display: grid;
+  overflow-y: auto;
+  place-items: center;
+  padding: 1rem;
+  background: rgba(3, 5, 4, 0.82);
+}
+
+.onboarding-modal {
+  width: min(100%, 520px);
+  padding: clamp(1.25rem, 4vw, 2rem);
+  border: 1px solid #354c3d;
+  border-radius: 1rem;
+  background: #111812;
+  box-shadow: 0 2rem 5rem rgba(0, 0, 0, 0.45);
+}
+
+.onboarding-header,
+.onboarding-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.onboarding-header .eyebrow {
+  margin-bottom: 0.5rem;
+}
+
+.onboarding-header h2 {
+  margin: 0;
+  color: #b9c6bc;
+  font-size: 0.95rem;
+  font-weight: 500;
+}
+
+.skip-button {
+  padding: 0.4rem 0;
+  color: #85968a;
+  background: transparent;
+  cursor: pointer;
+  font-size: 0.8rem;
+}
+
+.skip-button:hover {
+  color: #55d28c;
+}
+
+.progress-track {
+  height: 0.5rem;
+  margin: 1.5rem 0 2rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #2c3d33;
+}
+
+.progress-track span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #55d28c;
+  transition: width 180ms ease;
+}
+
+.onboarding-question {
+  padding: 1.5rem;
+  border: 1px solid #2b3b31;
+  border-radius: 0.8rem;
+  background: #181d1a;
+}
+
+.onboarding-question h3 {
+  margin: 0 0 1.25rem;
+  color: #eef4ef;
+  font-size: clamp(1.25rem, 4vw, 1.65rem);
+  text-align: center;
+}
+
+.onboarding-options {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.age-options {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.age-options .onboarding-option:last-child {
+  grid-column: 1 / -1;
+}
+
+.device-options .onboarding-option {
+  min-height: 4rem;
+  justify-content: center;
+  font-size: 1rem;
+}
+
+.onboarding-option {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  width: 100%;
+  padding: 0.85rem 1rem;
+  border: 1px solid #314237;
+  border-radius: 0.55rem;
+  color: #d8e2da;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+}
+
+.onboarding-option:hover,
+.onboarding-option.selected {
+  border-color: #55d28c;
+  background: #1c2b21;
+}
+
+.option-indicator {
+  color: #55d28c;
+  font-size: 0.9rem;
+}
+
+.onboarding-actions {
+  margin-top: 1.5rem;
+}
+
+.secondary-button {
+  padding: 0.8rem 1rem;
+  border: 1px solid #2d4033;
+  border-radius: 0.55rem;
+  color: #b5c4b9;
+  background: transparent;
+  cursor: pointer;
+}
+
+.secondary-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.35;
+}
+
+.onboarding-next {
+  opacity: 1;
+  cursor: pointer;
+}
+
 @media (max-width: 760px) {
   .login-content {
     grid-template-columns: 1fr;
