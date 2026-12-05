@@ -12,22 +12,34 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/joho/godotenv"
+	"github.com/nayanN12Verma/earnsaga-lite/backend/internal/auth"
 	"github.com/redis/go-redis/v9"
 )
 
 type config struct {
-	port        string
-	databaseURL string
-	redisURL    string
-	frontendURL string
+	port           string
+	databaseURL    string
+	redisURL       string
+	frontendURL    string
+	googleClientID string
+	jwtSecret      string
+	jwtTTL         time.Duration
+	secureCookies  bool
 }
 
 func main() {
+	_ = godotenv.Load()
+
 	cfg := config{
-		port:        getenv("PORT", "8080"),
-		databaseURL: getenv("DATABASE_URL", "postgres://earnsaga:earnsaga_dev_password@localhost:5433/earnsaga?sslmode=disable"),
-		redisURL:    getenv("REDIS_URL", "redis://localhost:6379/0"),
-		frontendURL: getenv("FRONTEND_URL", "http://localhost:5173"),
+		port:           getenv("PORT", "8080"),
+		databaseURL:    getenv("DATABASE_URL", "postgres://earnsaga:earnsaga_dev_password@localhost:5433/earnsaga?sslmode=disable"),
+		redisURL:       getenv("REDIS_URL", "redis://localhost:6379/0"),
+		frontendURL:    getenv("FRONTEND_URL", "http://localhost:5173"),
+		googleClientID: getenv("GOOGLE_CLIENT_ID", ""),
+		jwtSecret:      getenv("JWT_SECRET", ""),
+		jwtTTL:         parseDuration(getenv("JWT_TTL", "168h"), 7*24*time.Hour),
+		secureCookies:  getenv("COOKIE_SECURE", "false") == "true",
 	}
 
 	logger := slog.New(slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{
@@ -53,8 +65,20 @@ func main() {
 	cache := redis.NewClient(redisOptions)
 	defer cache.Close()
 
+	authService := auth.NewService(
+		db,
+		auth.GoogleIDTokenVerifier{},
+		cfg.googleClientID,
+		cfg.jwtSecret,
+		cfg.jwtTTL,
+		cfg.secureCookies,
+	)
+
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/health", healthHandler(db, cache))
+	mux.Handle("POST /api/auth/google", authService.GoogleLoginHandler())
+	mux.Handle("GET /api/auth/me", authService.RequireAuth(authService.MeHandler()))
+	mux.Handle("POST /api/auth/logout", authService.RequireAuth(authService.LogoutHandler()))
 	mux.HandleFunc("GET /", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]string{
 			"service": "earnsaga-backend",
@@ -147,4 +171,12 @@ func getenv(key, fallback string) string {
 		return value
 	}
 	return fallback
+}
+
+func parseDuration(value string, fallback time.Duration) time.Duration {
+	duration, err := time.ParseDuration(value)
+	if err != nil || duration <= 0 {
+		return fallback
+	}
+	return duration
 }

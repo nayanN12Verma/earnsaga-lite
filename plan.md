@@ -397,10 +397,10 @@ Frontend pages: `/login`, `/` (offers), `/offers/:id`, `/wallet`, `/leaderboard`
 - Frontend: बिना login protected page → login पर redirect
 
 **Done कब मानें**
-- [ ] Google से login होता है, DB में user + wallet बनते हैं
-- [ ] Refresh करने पर भी login बना रहता है (JWT persist)
-- [ ] Logout काम करता है
-- [ ] बिना login कोई protected page/API नहीं खुलता
+- [x] Google से login होता है, DB में user + wallet बनते हैं
+- [x] Refresh करने पर भी login बना रहता है (JWT persist)
+- [x] Logout काम करता है
+- [x] बिना login कोई protected page/API नहीं खुलता
 
 ---
 

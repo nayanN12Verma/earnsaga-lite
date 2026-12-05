@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { GoogleLogin } from '@react-oauth/google'
 
 type ServiceStatus = 'checking' | 'online' | 'offline'
 
@@ -10,13 +11,39 @@ type HealthResponse = {
   }
 }
 
+type User = {
+  id: string
+  email: string
+  name: string
+  avatar_url: string
+  is_admin: boolean
+}
+
 const apiURL = import.meta.env.VITE_API_URL ?? 'http://localhost:8080'
 
 function App() {
+  const [user, setUser] = useState<User | null>(null)
+  const [authChecking, setAuthChecking] = useState(true)
+  const [authError, setAuthError] = useState('')
   const [backendStatus, setBackendStatus] = useState<ServiceStatus>('checking')
   const [health, setHealth] = useState<HealthResponse | null>(null)
 
   useEffect(() => {
+    fetch(`${apiURL}/api/auth/me`, { credentials: 'include' })
+      .then(async (response) => {
+        if (response.ok) {
+          const data = (await response.json()) as { user: User }
+          setUser(data.user)
+        }
+      })
+      .catch(() => undefined)
+      .finally(() => setAuthChecking(false))
+  }, [])
+
+  useEffect(() => {
+    if (!user) {
+      return
+    }
     fetch(`${apiURL}/api/health`)
       .then(async (response) => {
         const data = (await response.json()) as HealthResponse
@@ -24,7 +51,82 @@ function App() {
         setBackendStatus(response.ok ? 'online' : 'offline')
       })
       .catch(() => setBackendStatus('offline'))
-  }, [])
+  }, [user])
+
+  async function handleGoogleSuccess(credential: string | undefined) {
+    if (!credential) {
+      setAuthError('Google did not return a sign-in credential.')
+      return
+    }
+
+    setAuthError('')
+    try {
+      const response = await fetch(`${apiURL}/api/auth/google`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ credential }),
+      })
+      if (!response.ok) {
+        throw new Error('Google authentication failed.')
+      }
+      const data = (await response.json()) as { user: User }
+      setUser(data.user)
+    } catch (error) {
+      setAuthError(error instanceof Error ? error.message : 'Unable to sign in.')
+    }
+  }
+
+  async function handleLogout() {
+    await fetch(`${apiURL}/api/auth/logout`, {
+      method: 'POST',
+      credentials: 'include',
+    })
+    setUser(null)
+  }
+
+  if (authChecking) {
+    return <div className="loading-screen">Checking your session…</div>
+  }
+
+  if (!user) {
+    return (
+      <main className="login-shell">
+        <div className="login-brand">
+          <span className="brand-mark">E</span>
+          <span>EarnSaga <em>Lite</em></span>
+        </div>
+        <section className="login-content">
+          <div className="login-intro">
+            <p className="eyebrow">Play. Complete. Earn.</p>
+            <h1>Get rewarded for the things you already enjoy.</h1>
+            <p className="hero-text">
+              Complete apps, games, and tasks from trusted partners. Your
+              rewards journey starts with one secure sign-in.
+            </p>
+          </div>
+          <div className="login-card">
+            <p className="eyebrow">Welcome to EarnSaga</p>
+            <h2>Sign in to earn</h2>
+            <p>Unlock offers, track your rewards, and build your wallet.</p>
+            <div className="google-button">
+              <GoogleLogin
+                onSuccess={(response) => void handleGoogleSuccess(response.credential)}
+                onError={() => setAuthError('Google sign-in was cancelled or failed.')}
+                useOneTap={false}
+                theme="filled_black"
+                shape="rectangular"
+                text="continue_with"
+                width="320"
+              />
+            </div>
+            {authError && <p className="auth-error" role="alert">{authError}</p>}
+            <small>We never post to your account or share your data.</small>
+          </div>
+        </section>
+      </main>
+    )
+  }
 
   return (
     <main className="app-shell">
@@ -33,7 +135,12 @@ function App() {
           <span className="brand-mark">E</span>
           <span>EarnSaga <em>Lite</em></span>
         </a>
-        <span className="phase-badge">Build phase 1</span>
+        <div className="account-actions">
+          <span className="user-name">{user.name}</span>
+          <button className="logout-button" type="button" onClick={() => void handleLogout()}>
+            Sign out
+          </button>
+        </div>
       </nav>
 
       <section className="hero">
@@ -47,7 +154,7 @@ function App() {
           <button className="primary-button" type="button" disabled>
             Explore offers <span>→</span>
           </button>
-          <p className="muted-note">Google Sign-In will be enabled in Phase 2.</p>
+          <p className="muted-note">Signed in as {user.email}</p>
         </div>
 
         <div className="status-card">

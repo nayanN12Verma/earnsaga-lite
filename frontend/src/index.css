@@ -28,6 +28,94 @@ button {
   border: 0;
 }
 
+.loading-screen {
+  display: grid;
+  min-height: 100vh;
+  place-items: center;
+  color: #8fa697;
+  background: #0b0d0c;
+}
+
+.login-shell {
+  min-height: 100vh;
+  padding: 2rem clamp(1.25rem, 5vw, 5rem);
+  background:
+    radial-gradient(circle at 12% 55%, rgba(68, 195, 125, 0.13), transparent 25rem),
+    #0b0d0c;
+}
+
+.login-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7rem;
+  color: #f1f4f0;
+  font-size: 1.2rem;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+}
+
+.login-brand em {
+  color: #55d28c;
+  font-style: normal;
+}
+
+.login-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 420px);
+  align-items: center;
+  gap: clamp(3rem, 10vw, 10rem);
+  width: 100%;
+  max-width: 1200px;
+  min-height: calc(100vh - 7rem);
+  margin: 0 auto;
+}
+
+.login-intro h1 {
+  max-width: 650px;
+  margin: 0;
+  color: #f4f7f3;
+  font-size: clamp(2.7rem, 6vw, 5.4rem);
+  line-height: 0.98;
+  letter-spacing: -0.07em;
+}
+
+.login-card {
+  padding: clamp(1.5rem, 4vw, 2.5rem);
+  border: 1px solid #26392c;
+  border-radius: 1.25rem;
+  background: rgba(18, 25, 21, 0.86);
+}
+
+.login-card h2 {
+  margin: 0.5rem 0 0.75rem;
+  font-size: 2rem;
+  letter-spacing: -0.05em;
+}
+
+.login-card > p:not(.eyebrow):not(.auth-error) {
+  margin: 0 0 2rem;
+  color: #8b988f;
+  line-height: 1.6;
+}
+
+.google-button {
+  min-height: 42px;
+}
+
+.login-card small {
+  display: block;
+  margin-top: 1.25rem;
+  color: #64736a;
+  font-size: 0.76rem;
+  text-align: center;
+}
+
+.auth-error {
+  margin: 1rem 0 0;
+  color: #ef7878;
+  font-size: 0.82rem;
+}
+
 .app-shell {
   display: flex;
   flex-direction: column;
@@ -78,6 +166,36 @@ button {
   border-radius: 999px;
   color: #8fa697;
   font-size: 0.78rem;
+}
+
+.account-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+}
+
+.user-name {
+  max-width: 180px;
+  overflow: hidden;
+  color: #9aa79f;
+  font-size: 0.85rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.logout-button {
+  padding: 0.45rem 0.75rem;
+  border: 1px solid #2c4132;
+  border-radius: 0.5rem;
+  color: #b8c5bb;
+  background: transparent;
+  cursor: pointer;
+  font-size: 0.8rem;
+}
+
+.logout-button:hover {
+  border-color: #55d28c;
+  color: #55d28c;
 }
 
 .hero {
@@ -231,6 +349,18 @@ footer {
 }
 
 @media (max-width: 760px) {
+  .login-content {
+    grid-template-columns: 1fr;
+    align-content: center;
+    gap: 2.5rem;
+    min-height: auto;
+    padding: 4rem 0;
+  }
+
+  .login-intro h1 {
+    font-size: clamp(2.6rem, 13vw, 4.4rem);
+  }
+
   .hero {
     grid-template-columns: 1fr;
     padding: 3rem 0;
@@ -243,5 +373,9 @@ footer {
   footer {
     gap: 1rem;
     flex-direction: column;
+  }
+
+  .user-name {
+    display: none;
   }
 }
