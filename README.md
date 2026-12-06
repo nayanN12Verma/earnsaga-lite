@@ -18,6 +18,7 @@ Phase 1 is in progress:
 - Offer details page and an idempotent "Start Offer" flow (one start per user per offer, PubScale tracking URL with the user's ID)
 - Signed PubScale S2S callback with token idempotency, wallet credits, goal completion, and callback audit logs
 - Wallet balance and transaction history page with credit/debit filters and pagination
+- Redis daily/weekly/all-time leaderboard with UTC resets and authenticated SSE updates
 
 ## PubScale sandbox offers
 
@@ -100,6 +101,13 @@ chmod +x scripts/simulate_callback.sh
 
 The same token can be sent again to verify that it returns `duplicate: true`
 without adding coins a second time.
+
+### Leaderboard
+
+Open `#/leaderboard` to see Daily, Weekly, and All-Time rankings. Scores are
+stored in Redis sorted sets; the daily key changes at UTC midnight and the
+weekly key changes each Sunday at UTC midnight. The page opens an authenticated
+SSE stream and updates without a refresh when a reward is credited.
 
 ## Environment variables
 

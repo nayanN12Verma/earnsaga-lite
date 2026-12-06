@@ -34,6 +34,7 @@ type Service struct {
 	whitelistEnabled   bool
 	allowedIPs         map[string]struct{}
 	trustedProxyHeader bool
+	onCredit           func(context.Context, string, string) error
 }
 
 type Config struct {
@@ -62,6 +63,11 @@ func NewService(db *pgxpool.Pool, cfg Config) *Service {
 		allowedIPs:         allowed,
 		trustedProxyHeader: cfg.TrustedProxyHeader,
 	}
+}
+
+func (s *Service) WithCreditHook(hook func(context.Context, string, string) error) *Service {
+	s.onCredit = hook
+	return s
 }
 
 func (s *Service) Handler() http.Handler {
@@ -121,6 +127,11 @@ func (s *Service) Handler() http.Handler {
 			s.log(r.Context(), params, sourceIP, result)
 			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "unable to credit callback"})
 			return
+		}
+		if !callbackResult.Duplicate && s.onCredit != nil {
+			// The wallet transaction is already committed. A cache outage must
+			// never make PubScale retry and risk a second wallet credit.
+			_ = s.onCredit(r.Context(), userID, callbackResult.Amount)
 		}
 		if callbackResult.Duplicate {
 			result = "duplicate"

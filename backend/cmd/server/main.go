@@ -16,6 +16,7 @@ import (
 	"github.com/joho/godotenv"
 	"github.com/nayanN12Verma/earnsaga-lite/backend/internal/auth"
 	"github.com/nayanN12Verma/earnsaga-lite/backend/internal/callbacks"
+	"github.com/nayanN12Verma/earnsaga-lite/backend/internal/leaderboard"
 	"github.com/nayanN12Verma/earnsaga-lite/backend/internal/offers"
 	"github.com/nayanN12Verma/earnsaga-lite/backend/internal/preferences"
 	"github.com/nayanN12Verma/earnsaga-lite/backend/internal/pubscale"
@@ -89,6 +90,11 @@ func main() {
 	cache := redis.NewClient(redisOptions)
 	defer cache.Close()
 
+	leaderboardService := leaderboard.NewService(db, cache)
+	if err := leaderboardService.RebuildIfEmpty(ctx); err != nil {
+		logger.Error("rebuild leaderboard failed", "error", err)
+	}
+
 	authService := auth.NewService(
 		db,
 		auth.GoogleIDTokenVerifier{},
@@ -96,7 +102,7 @@ func main() {
 		cfg.jwtSecret,
 		cfg.jwtTTL,
 		cfg.secureCookies,
-	)
+	).WithLoginHook(leaderboardService.CacheProfile)
 	offerSync := offers.NewSyncService(db, pubscale.NewClient(cfg.pubscaleAppID, cfg.pubscalePubKey)).
 		WithSandbox(cfg.includeSandbox)
 	offerList := offers.NewListService(db)
@@ -107,7 +113,7 @@ func main() {
 		WhitelistEnabled:   cfg.callbackIPWhitelistEnabled,
 		AllowedIPs:         cfg.callbackAllowedIPs,
 		TrustedProxyHeader: cfg.trustedProxyHeader,
-	})
+	}).WithCreditHook(leaderboardService.UpdateCredit)
 	walletService := wallet.NewService(db)
 
 	mux := http.NewServeMux()
@@ -121,6 +127,8 @@ func main() {
 	mux.Handle("GET /api/callbacks/pubscale", callbackService.Handler())
 	mux.Handle("GET /api/wallet", authService.RequireAuth(walletService.BalanceHandler()))
 	mux.Handle("GET /api/wallet/transactions", authService.RequireAuth(walletService.TransactionsHandler()))
+	mux.Handle("GET /api/leaderboard", authService.RequireAuth(leaderboardService.Handler()))
+	mux.Handle("GET /api/leaderboard/stream", authService.RequireAuth(leaderboardService.StreamHandler()))
 	mux.Handle("GET /api/preferences", authService.RequireAuth(preferenceService.Handler()))
 	mux.Handle("PUT /api/preferences", authService.RequireAuth(preferenceService.Handler()))
 	mux.Handle("GET /api/survey", authService.RequireAuth(surveyService.GetHandler()))

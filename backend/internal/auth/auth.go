@@ -70,6 +70,7 @@ type Service struct {
 	jwtSecret      []byte
 	sessionTTL     time.Duration
 	secureCookies  bool
+	loginHook      func(context.Context, User) error
 }
 
 func NewService(
@@ -88,6 +89,11 @@ func NewService(
 		sessionTTL:     sessionTTL,
 		secureCookies:  secureCookies,
 	}
+}
+
+func (s *Service) WithLoginHook(hook func(context.Context, User) error) *Service {
+	s.loginHook = hook
+	return s
 }
 
 func (s *Service) GoogleLogin(ctx context.Context, credential string) (User, bool, string, error) {
@@ -123,6 +129,10 @@ func (s *Service) GoogleLogin(ctx context.Context, credential string) (User, boo
 	}
 	if err := tx.Commit(ctx); err != nil {
 		return User{}, false, "", fmt.Errorf("commit auth transaction: %w", err)
+	}
+	if s.loginHook != nil {
+		// Profile caching is an optimization; a Redis failure must not block login.
+		_ = s.loginHook(ctx, user)
 	}
 
 	session, err := s.createSession(user)

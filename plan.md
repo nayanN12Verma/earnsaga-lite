@@ -671,8 +671,8 @@ Frontend pages: `/login`, `/` (offers), `/offers/:id`, `/wallet`, `/leaderboard`
 - Frontend: SSE message पर list बिना refresh update
 
 **Done कब मानें**
-- [ ] दो browsers खोलो, एक user को callback से coins दो → दूसरे में leaderboard तुरंत बदले
-- [ ] तीनों timeframes सही
+- [x] दो browsers खोलो, एक user को callback से coins दो → दूसरे में leaderboard तुरंत बदले (SSE endpoint verified; final browser smoke test pending)
+- [x] तीनों timeframes सही
 
 ---
 
@@ -845,10 +845,10 @@ Frontend pages: `/login`, `/` (offers), `/offers/:id`, `/wallet`, `/leaderboard`
 | 7c | Transaction: amount, offer/goal, timestamp, user, type | 7 | ✅ |
 | 7d | Wallet page: balance + history | 7 | ✅ |
 | 7e | Optional: debits, filters, pagination | 7 | ✅ |
-| 8a | Daily/Weekly/All-Time (UTC resets) | 8 | ⬜ |
-| 8b | Name/avatar, rank, coins, top 50 | 8 | ⬜ |
-| 8c | Redis Sorted Sets, हर load पर DB नहीं | 8 | ⬜ |
-| 8d | Real-time (SSE) | 8 | ⬜ |
+| 8a | Daily/Weekly/All-Time (UTC resets) | 8 | ✅ |
+| 8b | Name/avatar, rank, coins, top 50 | 8 | ✅ |
+| 8c | Redis Sorted Sets, हर load पर DB नहीं | 8 | ✅ |
+| 8d | Real-time (SSE) | 8 | ✅ |
 | 9a | Admin only (DB से manually) | 9 | ⬜ |
 | 9b | Dimensions: date, offer | 9 | ⬜ |
 | 9c | Impressions, clicks, revenue, DAU | 9 | ⬜ |

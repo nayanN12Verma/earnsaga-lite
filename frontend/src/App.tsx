@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { GoogleLogin } from '@react-oauth/google'
 import { OfferDetailPage } from './OfferDetailPage'
+import { LeaderboardPage } from './LeaderboardPage'
 import { WalletPage } from './WalletPage'
 
 type ServiceStatus = 'checking' | 'online' | 'offline'
@@ -72,10 +73,15 @@ function isWalletRoute(hash: string): boolean {
   return hash === '#/wallet'
 }
 
+function isLeaderboardRoute(hash: string): boolean {
+  return hash === '#/leaderboard'
+}
+
 function App() {
   const [user, setUser] = useState<User | null>(null)
   const [offerId, setOfferId] = useState<number | null>(() => parseOfferId(window.location.hash))
   const [walletRoute, setWalletRoute] = useState(() => isWalletRoute(window.location.hash))
+  const [leaderboardRoute, setLeaderboardRoute] = useState(() => isLeaderboardRoute(window.location.hash))
   const [walletBalance, setWalletBalance] = useState<number | null>(null)
   const handleUnauthorized = useCallback(() => setUser(null), [])
 
@@ -83,6 +89,7 @@ function App() {
     function onHashChange() {
       setOfferId(parseOfferId(window.location.hash))
       setWalletRoute(isWalletRoute(window.location.hash))
+      setLeaderboardRoute(isLeaderboardRoute(window.location.hash))
       window.scrollTo(0, 0)
     }
     window.addEventListener('hashchange', onHashChange)
@@ -399,6 +406,7 @@ function App() {
           <span>EarnSaga <em>Lite</em></span>
         </a>
         <div className="account-actions">
+          <a className="nav-link" href="#/leaderboard">Leaderboard</a>
           <a className="wallet-link" href="#/wallet">
             Wallet {walletBalance !== null && (
               <strong>{walletBalance.toLocaleString(undefined, { maximumFractionDigits: 2 })}</strong>
@@ -415,6 +423,8 @@ function App() {
         <OfferDetailPage apiURL={apiURL} offerId={offerId} onUnauthorized={handleUnauthorized} />
       ) : walletRoute ? (
         <WalletPage apiURL={apiURL} balance={walletBalance} onUnauthorized={handleUnauthorized} />
+      ) : leaderboardRoute ? (
+        <LeaderboardPage apiURL={apiURL} onUnauthorized={handleUnauthorized} />
       ) : (
       <>
       <section className="dashboard-heading">
