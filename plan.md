@@ -839,7 +839,7 @@ Frontend pages: `/login`, `/` (offers), `/offers/:id`, `/wallet`, `/leaderboard`
 | 6e | Goal completed mark | 7 | ✅ |
 | 6f | 2xx response | 7 | ✅ |
 | 6g | IP whitelist (optional) | 7 | ✅ |
-| 6h | PubScale dashboard में callback configure | 11 | ⬜ |
+| 6h | PubScale dashboard में callback configure | 11 | ✅ |
 | 7a | हर user का wallet | 2, 7 | ✅ |
 | 7b | Transaction record + balance update | 7 | ✅ |
 | 7c | Transaction: amount, offer/goal, timestamp, user, type | 7 | ✅ |
@@ -854,7 +854,7 @@ Frontend pages: `/login`, `/` (offers), `/offers/:id`, `/wallet`, `/leaderboard`
 | 9c | Impressions, clicks, revenue, DAU | 9 | ✅ |
 | 9d | `/api/events` endpoint | 9 | ✅ |
 | 9e | `/admin/analytics` endpoint (filters, JSON) | 9 | ✅ |
-| 10 | सभी features के automated tests | 10 | ⬜ |
+| 10 | सभी features के automated tests | 10 | ✅ (Playwright E2E नहीं; integration tests flow package में) |
 | S1 | Private GitHub repo + collaborators | 12 | ⬜ |
 | S2 | Deploy + public link | 11 | ⬜ |
 | S3 | Email: repo link + live URL | 12 | ⬜ |

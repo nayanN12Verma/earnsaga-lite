@@ -96,6 +96,12 @@ func NewClient(appID, pubKey string) *Client {
 	}
 }
 
+// WithEndpoint points the client at another URL (used by tests with a fake server).
+func (c *Client) WithEndpoint(endpoint string) *Client {
+	c.endpoint = endpoint
+	return c
+}
+
 // FetchAll returns the normal (live) offer inventory.
 func (c *Client) FetchAll(ctx context.Context) ([]Offer, error) {
 	return c.fetch(ctx, false)
