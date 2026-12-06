@@ -3,15 +3,12 @@ package offers
 import (
 	"context"
 	"errors"
-	"net/http"
 	"net/url"
-	"strconv"
 	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/nayanN12Verma/earnsaga-lite/backend/internal/auth"
 )
 
 var ErrOfferUnavailable = errors.New("offer is not available")
@@ -30,35 +27,6 @@ type StartResult struct {
 
 func NewStartService(db *pgxpool.Pool) *StartService {
 	return &StartService{db: db}
-}
-
-func (s *StartService) Handler() http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		userID, ok := auth.UserIDFromContext(r.Context())
-		if !ok {
-			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "authentication required"})
-			return
-		}
-
-		offerID, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
-		if err != nil || offerID < 1 {
-			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid offer id"})
-			return
-		}
-
-		result, err := s.Start(r.Context(), userID, offerID)
-		switch {
-		case errors.Is(err, ErrOfferNotFound):
-			writeJSON(w, http.StatusNotFound, map[string]string{"error": "offer not found"})
-		case errors.Is(err, ErrOfferUnavailable):
-			writeJSON(w, http.StatusConflict, map[string]string{"error": "this offer is no longer available"})
-		case err != nil:
-			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "unable to start offer"})
-		default:
-			// A repeat start is not an error: we return the saved state with 200.
-			writeJSON(w, http.StatusOK, result)
-		}
-	})
 }
 
 // Start records that the user started the offer. It is idempotent: the

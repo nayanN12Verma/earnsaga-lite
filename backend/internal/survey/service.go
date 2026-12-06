@@ -2,12 +2,8 @@ package survey
 
 import (
 	"context"
-	"encoding/json"
-	"io"
-	"net/http"
 
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/nayanN12Verma/earnsaga-lite/backend/internal/auth"
 )
 
 // Survey is the optional three-question profile survey. Every answer is
@@ -25,70 +21,6 @@ type Service struct {
 
 func NewService(db *pgxpool.Pool) *Service {
 	return &Service{db: db}
-}
-
-func (s *Service) GetHandler() http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		userID, ok := auth.UserIDFromContext(r.Context())
-		if !ok {
-			writeError(w, http.StatusUnauthorized, "authentication required")
-			return
-		}
-		result, err := s.Get(r.Context(), userID)
-		if err != nil {
-			writeError(w, http.StatusInternalServerError, "unable to load survey")
-			return
-		}
-		writeJSON(w, http.StatusOK, result)
-	})
-}
-
-func (s *Service) SaveHandler() http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		userID, ok := auth.UserIDFromContext(r.Context())
-		if !ok {
-			writeError(w, http.StatusUnauthorized, "authentication required")
-			return
-		}
-
-		var request struct {
-			Action           string `json:"action"`
-			IncentExperience string `json:"incent_experience"`
-			VPNUsage         string `json:"vpn_usage"`
-			JoinReason       string `json:"join_reason"`
-		}
-		if err := json.NewDecoder(io.LimitReader(r.Body, 1<<16)).Decode(&request); err != nil {
-			writeError(w, http.StatusBadRequest, "invalid JSON body")
-			return
-		}
-
-		switch request.Action {
-		case "skip":
-			if err := s.skip(r.Context(), userID); err != nil {
-				writeError(w, http.StatusInternalServerError, "unable to save survey")
-				return
-			}
-		case "complete":
-			if !validAnswers(request.IncentExperience, request.VPNUsage, request.JoinReason) {
-				writeError(w, http.StatusBadRequest, "invalid survey answers")
-				return
-			}
-			if err := s.complete(r.Context(), userID, request.IncentExperience, request.VPNUsage, request.JoinReason); err != nil {
-				writeError(w, http.StatusInternalServerError, "unable to save survey")
-				return
-			}
-		default:
-			writeError(w, http.StatusBadRequest, "action must be skip or complete")
-			return
-		}
-
-		result, err := s.Get(r.Context(), userID)
-		if err != nil {
-			writeError(w, http.StatusInternalServerError, "unable to load survey")
-			return
-		}
-		writeJSON(w, http.StatusOK, result)
-	})
 }
 
 func (s *Service) Get(ctx context.Context, userID string) (Survey, error) {
@@ -151,14 +83,4 @@ func oneOf(value string, allowed ...string) bool {
 		}
 	}
 	return false
-}
-
-func writeError(w http.ResponseWriter, status int, message string) {
-	writeJSON(w, status, map[string]string{"error": message})
-}
-
-func writeJSON(w http.ResponseWriter, status int, value any) {
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(status)
-	_ = json.NewEncoder(w).Encode(value)
 }

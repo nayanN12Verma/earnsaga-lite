@@ -4,10 +4,8 @@ import (
 	"context"
 	"net/http"
 	"strconv"
-	"strings"
 
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/nayanN12Verma/earnsaga-lite/backend/internal/auth"
 )
 
 type ListService struct {
@@ -36,43 +34,6 @@ type ListResponse struct {
 
 func NewListService(db *pgxpool.Pool) *ListService {
 	return &ListService{db: db}
-}
-
-func (s *ListService) Handler() http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		userID, ok := auth.UserIDFromContext(r.Context())
-		if !ok {
-			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "authentication required"})
-			return
-		}
-
-		search := strings.TrimSpace(r.URL.Query().Get("search"))
-		if len(search) > 100 {
-			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "search is too long"})
-			return
-		}
-		platform := strings.ToLower(strings.TrimSpace(r.URL.Query().Get("platform")))
-		if platform == "all" {
-			platform = ""
-		}
-		if platform != "" && platform != "android" && platform != "ios" && platform != "web" {
-			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "platform must be android, ios, web, or all"})
-			return
-		}
-
-		page, limit, err := pagination(r)
-		if err != nil {
-			writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
-			return
-		}
-
-		response, err := s.List(r.Context(), userID, search, platform, page, limit)
-		if err != nil {
-			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "unable to load offers"})
-			return
-		}
-		writeJSON(w, http.StatusOK, response)
-	})
 }
 
 func (s *ListService) List(

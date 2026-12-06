@@ -3,14 +3,11 @@ package offers
 import (
 	"context"
 	"errors"
-	"net/http"
 	"regexp"
-	"strconv"
 	"strings"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/nayanN12Verma/earnsaga-lite/backend/internal/auth"
 )
 
 var ErrOfferNotFound = errors.New("offer not found")
@@ -42,33 +39,6 @@ type OfferDetail struct {
 
 func NewDetailService(db *pgxpool.Pool) *DetailService {
 	return &DetailService{db: db}
-}
-
-func (s *DetailService) Handler() http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		userID, ok := auth.UserIDFromContext(r.Context())
-		if !ok {
-			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "authentication required"})
-			return
-		}
-
-		offerID, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
-		if err != nil || offerID < 1 {
-			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid offer id"})
-			return
-		}
-
-		detail, err := s.Get(r.Context(), userID, offerID)
-		if errors.Is(err, ErrOfferNotFound) {
-			writeJSON(w, http.StatusNotFound, map[string]string{"error": "offer not found"})
-			return
-		}
-		if err != nil {
-			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "unable to load offer"})
-			return
-		}
-		writeJSON(w, http.StatusOK, detail)
-	})
 }
 
 // Get returns an offer with its goals. An inactive offer is still visible to a

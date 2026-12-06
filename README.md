@@ -13,7 +13,7 @@ request after a long idle period can still take a few seconds.)
 | Layer | Choice |
 |---|---|
 | Frontend | React 19 + TypeScript + Vite, plain CSS |
-| Backend | Go 1.27, standard `net/http` (Go 1.22+ method routing), `pgx`, `golang-jwt`, `go-redis` |
+| Backend | Go 1.27, **go-kit** (endpoint + HTTP transport + logging), `net/http` method routing, `pgx`, `golang-jwt`, `go-redis` |
 | Database | PostgreSQL 16 (Neon in production), migrations with `golang-migrate` |
 | Cache / realtime | Redis 7 (Upstash in production): sorted sets + Pub/Sub + SSE |
 | Auth | Google ID token verified by the backend, then an HS256 JWT in an httpOnly cookie |
@@ -31,6 +31,23 @@ Browser (React)  ──cookie JWT──►  Go API  ──►  PostgreSQL (users
 PubScale ──GET /api/callbacks/pubscale──┘   (signed S2S callback)
 PubScale Offer API ◄── sync every 5 min ──── Go API
 ```
+
+## Backend structure (go-kit)
+
+Every module follows go-kit's three layers:
+
+| Layer | Where | Responsibility |
+|---|---|---|
+| Service | `internal/<module>/service.go` | Business logic and SQL; no HTTP types |
+| Endpoint | `internal/<module>/transport.go` (`make...Endpoint`) | `func(ctx, request) (response, error)` wrapping one service call |
+| Transport | `internal/<module>/transport.go` (`decode...Request`) and `internal/httpkit` | Decode the HTTP request; encode the JSON response or error |
+
+`internal/httpkit` holds the shared pieces: a typed `Error` (status + public
+message), a `Response` type for custom status/headers (for example `Set-Cookie`),
+the JSON encoders, a go-kit logging endpoint middleware, and `Handler(...)`, which
+builds a `kithttp.Server`. Authentication is split in two: `RequireAuth` (HTTP
+middleware that validates the JWT cookie) and `auth.RequireUser()` (endpoint
+middleware that requires a user in the context).
 
 ## Requirements → implementation → tests
 
@@ -157,8 +174,9 @@ secret is baked into the image. Never commit `.env` files or PubScale secrets.
 
 ## Known limitations
 
-- The backend uses the standard library router instead of go-kit (the assignment
-  marks go-kit as preferred, not required).
+- The leaderboard Server-Sent Events stream is a plain `http.Handler`, not a go-kit
+  endpoint, because a long-lived streaming response does not fit go-kit's
+  request/response endpoint model. All other API routes use go-kit.
 - There is no browser end-to-end (Playwright) suite; end-to-end behaviour is
   covered by the integration tests in `backend/internal/flow` against real
   PostgreSQL and Redis.

@@ -12,11 +12,13 @@ import (
 	"syscall"
 	"time"
 
+	kitlog "github.com/go-kit/log"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/joho/godotenv"
 	"github.com/nayanN12Verma/earnsaga-lite/backend/internal/analytics"
 	"github.com/nayanN12Verma/earnsaga-lite/backend/internal/auth"
 	"github.com/nayanN12Verma/earnsaga-lite/backend/internal/callbacks"
+	"github.com/nayanN12Verma/earnsaga-lite/backend/internal/httpkit"
 	"github.com/nayanN12Verma/earnsaga-lite/backend/internal/leaderboard"
 	"github.com/nayanN12Verma/earnsaga-lite/backend/internal/offers"
 	"github.com/nayanN12Verma/earnsaga-lite/backend/internal/preferences"
@@ -74,6 +76,9 @@ func main() {
 		Level: slog.LevelInfo,
 	}))
 	slog.SetDefault(logger)
+
+	// go-kit logger used by the endpoint logging middleware (one line per request).
+	httpkit.SetLogger(kitlog.With(kitlog.NewLogfmtLogger(os.Stdout), "ts", kitlog.DefaultTimestampUTC))
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()

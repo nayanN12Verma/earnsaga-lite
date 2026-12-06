@@ -70,84 +70,6 @@ func (s *Service) WithCreditHook(hook func(context.Context, string, string) erro
 	return s
 }
 
-func (s *Service) Handler() http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		params := r.URL.Query()
-		sourceIP := s.sourceIP(r)
-		result := "received"
-
-		if s.whitelistEnabled && !s.ipAllowed(sourceIP) {
-			result = "ip_not_allowed"
-			s.log(r.Context(), params, sourceIP, result)
-			writeJSON(w, http.StatusForbidden, map[string]string{"error": "callback IP is not allowed"})
-			return
-		}
-
-		userID := strings.TrimSpace(params.Get("user_id"))
-		value := strings.TrimSpace(params.Get("value"))
-		token := strings.TrimSpace(params.Get("token"))
-		signature := strings.TrimSpace(params.Get("signature"))
-		if userID == "" || value == "" || token == "" || signature == "" {
-			result = "missing_parameter"
-			s.log(r.Context(), params, sourceIP, result)
-			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "user_id, value, token, and signature are required"})
-			return
-		}
-
-		amount, integerValue, err := normalizeValue(value)
-		if err != nil {
-			result = "invalid_value"
-			s.log(r.Context(), params, sourceIP, result)
-			writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
-			return
-		}
-		if !verifySignature(s.secret, userID, integerValue, token, signature) {
-			result = "invalid_signature"
-			s.log(r.Context(), params, sourceIP, result)
-			writeJSON(w, http.StatusForbidden, map[string]string{"error": "invalid signature"})
-			return
-		}
-
-		callbackResult, err := s.credit(r.Context(), callbackInput{
-			UserID:    userID,
-			Value:     amount,
-			Token:     token,
-			OfferRef:  strings.TrimSpace(params.Get("offer_id")),
-			GoalValue: strings.TrimSpace(params.Get("goal_value")),
-			GoalName:  strings.TrimSpace(params.Get("goal_name")),
-		})
-		if errors.Is(err, errUnknownUser) {
-			result = "user_not_found"
-			s.log(r.Context(), params, sourceIP, result)
-			writeJSON(w, http.StatusNotFound, map[string]string{"error": "user not found"})
-			return
-		}
-		if err != nil {
-			result = "credit_failed"
-			s.log(r.Context(), params, sourceIP, result)
-			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "unable to credit callback"})
-			return
-		}
-		if !callbackResult.Duplicate && s.onCredit != nil {
-			// The wallet transaction is already committed. A cache outage must
-			// never make PubScale retry and risk a second wallet credit.
-			_ = s.onCredit(r.Context(), userID, callbackResult.Amount)
-		}
-		if callbackResult.Duplicate {
-			result = "duplicate"
-		} else {
-			result = "credited"
-		}
-		s.log(r.Context(), params, sourceIP, result)
-		// 2xx is intentional for duplicates: it stops PubScale retrying a
-		// callback that has already been safely applied.
-		writeJSON(w, http.StatusOK, map[string]any{
-			"status":    "ok",
-			"duplicate": callbackResult.Duplicate,
-		})
-	})
-}
-
 type callbackInput struct {
 	UserID    string
 	Value     string
@@ -415,10 +337,4 @@ func (s *Service) log(ctx context.Context, params url.Values, sourceIP, result s
 		INSERT INTO s2s_callback_logs (token, user_id, query_params, source_ip, result)
 		VALUES ($1, $2, $3::jsonb, NULLIF($4, '')::inet, $5)
 	`, params.Get("token"), params.Get("user_id"), raw, sourceIP, result)
-}
-
-func writeJSON(w http.ResponseWriter, status int, value any) {
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(status)
-	_ = json.NewEncoder(w).Encode(value)
 }

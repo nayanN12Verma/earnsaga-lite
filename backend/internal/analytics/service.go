@@ -2,7 +2,6 @@ package analytics
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"net/http"
 	"strconv"
@@ -10,7 +9,6 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/nayanN12Verma/earnsaga-lite/backend/internal/auth"
 )
 
 const (
@@ -56,54 +54,6 @@ type AnalyticsResponse struct {
 
 func NewService(db *pgxpool.Pool) *Service {
 	return &Service{db: db}
-}
-
-func (s *Service) EventHandler() http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		userID, ok := auth.UserIDFromContext(r.Context())
-		if !ok {
-			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "authentication required"})
-			return
-		}
-		var request EventRequest
-		if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
-			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid JSON body"})
-			return
-		}
-		if request.UserID != userID {
-			writeJSON(w, http.StatusForbidden, map[string]string{"error": "event user does not match session"})
-			return
-		}
-		occurredAt, err := validateEvent(request)
-		if err != nil {
-			writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
-			return
-		}
-		if _, err := s.db.Exec(r.Context(), `
-			INSERT INTO events (event_type, offer_id, user_id, occurred_at)
-			VALUES ($1, $2, $3, $4)
-		`, request.EventType, request.OfferID, userID, occurredAt); err != nil {
-			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "unable to save event"})
-			return
-		}
-		writeJSON(w, http.StatusAccepted, map[string]string{"status": "accepted"})
-	})
-}
-
-func (s *Service) AnalyticsHandler() http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		from, to, groupBy, offerIDs, err := parseFilters(r)
-		if err != nil {
-			writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
-			return
-		}
-		result, err := s.Aggregate(r.Context(), from, to, groupBy, offerIDs)
-		if err != nil {
-			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "unable to load analytics"})
-			return
-		}
-		writeJSON(w, http.StatusOK, result)
-	})
 }
 
 func validateEvent(request EventRequest) (time.Time, error) {
@@ -359,10 +309,4 @@ func idValue(value *int64) int64 {
 		return 0
 	}
 	return *value
-}
-
-func writeJSON(w http.ResponseWriter, status int, value any) {
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(status)
-	_ = json.NewEncoder(w).Encode(value)
 }

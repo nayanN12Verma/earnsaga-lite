@@ -2,10 +2,8 @@ package auth
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"net/http"
 	"strings"
 	"time"
@@ -13,6 +11,7 @@ import (
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/nayanN12Verma/earnsaga-lite/backend/internal/httpkit"
 	"google.golang.org/api/idtoken"
 )
 
@@ -253,82 +252,8 @@ func UserIDFromContext(ctx context.Context) (string, bool) {
 	return userID, ok
 }
 
-func (s *Service) GoogleLoginHandler() http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		var request struct {
-			Credential string `json:"credential"`
-		}
-		if err := decodeJSON(r, &request); err != nil {
-			writeError(w, http.StatusBadRequest, "invalid JSON body")
-			return
-		}
-
-		user, isNew, session, err := s.GoogleLogin(r.Context(), request.Credential)
-		if err != nil {
-			writeError(w, http.StatusUnauthorized, "Google authentication failed")
-			return
-		}
-
-		http.SetCookie(w, &http.Cookie{
-			Name:     sessionCookieName,
-			Value:    session,
-			Path:     "/",
-			HttpOnly: true,
-			Secure:   s.secureCookies,
-			SameSite: http.SameSiteLaxMode,
-			MaxAge:   int(s.sessionTTL.Seconds()),
-		})
-		writeJSON(w, http.StatusOK, map[string]any{
-			"user":        user,
-			"is_new_user": isNew,
-		})
-	})
-}
-
-func (s *Service) MeHandler() http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		userID, ok := UserIDFromContext(r.Context())
-		if !ok {
-			writeError(w, http.StatusUnauthorized, "authentication required")
-			return
-		}
-		user, err := s.GetUser(r.Context(), userID)
-		if err != nil {
-			writeError(w, http.StatusUnauthorized, "user not found")
-			return
-		}
-		writeJSON(w, http.StatusOK, map[string]any{"user": user})
-	})
-}
-
-func (s *Service) LogoutHandler() http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		http.SetCookie(w, &http.Cookie{
-			Name:     sessionCookieName,
-			Value:    "",
-			Path:     "/",
-			HttpOnly: true,
-			Secure:   s.secureCookies,
-			SameSite: http.SameSiteLaxMode,
-			MaxAge:   -1,
-		})
-		writeJSON(w, http.StatusOK, map[string]string{"status": "logged_out"})
-	})
-}
-
 type userIDKey struct{}
 
-func decodeJSON(r *http.Request, target any) error {
-	defer r.Body.Close()
-	return json.NewDecoder(io.LimitReader(r.Body, 1<<20)).Decode(target)
-}
-
 func writeError(w http.ResponseWriter, status int, message string) {
-	writeJSON(w, status, map[string]string{"error": message})
-}
-
-func writeJSON(w http.ResponseWriter, status int, value any) {
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(status)
-	_ = json.NewEncoder(w).Encode(value)
+	httpkit.EncodeError(context.Background(), httpkit.NewError(status, message), w)
 }

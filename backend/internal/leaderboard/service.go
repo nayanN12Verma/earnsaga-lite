@@ -129,26 +129,6 @@ func (s *Service) Get(ctx context.Context, userID string, period Period) (Respon
 	}, nil
 }
 
-func (s *Service) Handler() http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		userID, ok := auth.UserIDFromContext(r.Context())
-		if !ok {
-			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "authentication required"})
-			return
-		}
-		period := Period(strings.ToLower(strings.TrimSpace(r.URL.Query().Get("period"))))
-		if period == "" {
-			period = PeriodDaily
-		}
-		result, err := s.Get(r.Context(), userID, period)
-		if err != nil {
-			writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
-			return
-		}
-		writeJSON(w, http.StatusOK, result)
-	})
-}
-
 func (s *Service) StreamHandler() http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		userID, ok := auth.UserIDFromContext(r.Context())

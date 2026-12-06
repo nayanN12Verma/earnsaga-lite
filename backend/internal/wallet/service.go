@@ -2,14 +2,11 @@ package wallet
 
 import (
 	"context"
-	"encoding/json"
 	"net/http"
 	"strconv"
-	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/nayanN12Verma/earnsaga-lite/backend/internal/auth"
 )
 
 type Service struct {
@@ -43,51 +40,6 @@ type TransactionResponse struct {
 
 func NewService(db *pgxpool.Pool) *Service {
 	return &Service{db: db}
-}
-
-func (s *Service) BalanceHandler() http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		userID, ok := auth.UserIDFromContext(r.Context())
-		if !ok {
-			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "authentication required"})
-			return
-		}
-		balance, err := s.GetBalance(r.Context(), userID)
-		if err != nil {
-			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "unable to load wallet"})
-			return
-		}
-		writeJSON(w, http.StatusOK, balance)
-	})
-}
-
-func (s *Service) TransactionsHandler() http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		userID, ok := auth.UserIDFromContext(r.Context())
-		if !ok {
-			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "authentication required"})
-			return
-		}
-		transactionType := strings.ToLower(strings.TrimSpace(r.URL.Query().Get("type")))
-		if transactionType == "all" {
-			transactionType = ""
-		}
-		if transactionType != "" && transactionType != "credit" && transactionType != "debit" {
-			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "type must be credit, debit, or all"})
-			return
-		}
-		page, limit, err := pagination(r)
-		if err != nil {
-			writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
-			return
-		}
-		result, err := s.ListTransactions(r.Context(), userID, transactionType, page, limit)
-		if err != nil {
-			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "unable to load transactions"})
-			return
-		}
-		writeJSON(w, http.StatusOK, result)
-	})
 }
 
 func (s *Service) GetBalance(ctx context.Context, userID string) (Balance, error) {
@@ -178,10 +130,4 @@ func pagination(r *http.Request) (int, int, error) {
 		}
 	}
 	return page, limit, nil
-}
-
-func writeJSON(w http.ResponseWriter, status int, value any) {
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(status)
-	_ = json.NewEncoder(w).Encode(value)
 }
