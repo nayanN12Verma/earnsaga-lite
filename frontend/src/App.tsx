@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { GoogleLogin } from '@react-oauth/google'
 import { OfferDetailPage } from './OfferDetailPage'
+import { WalletPage } from './WalletPage'
 
 type ServiceStatus = 'checking' | 'online' | 'offline'
 
@@ -67,14 +68,21 @@ function parseOfferId(hash: string): number | null {
   return match ? Number(match[1]) : null
 }
 
+function isWalletRoute(hash: string): boolean {
+  return hash === '#/wallet'
+}
+
 function App() {
   const [user, setUser] = useState<User | null>(null)
   const [offerId, setOfferId] = useState<number | null>(() => parseOfferId(window.location.hash))
+  const [walletRoute, setWalletRoute] = useState(() => isWalletRoute(window.location.hash))
+  const [walletBalance, setWalletBalance] = useState<number | null>(null)
   const handleUnauthorized = useCallback(() => setUser(null), [])
 
   useEffect(() => {
     function onHashChange() {
       setOfferId(parseOfferId(window.location.hash))
+      setWalletRoute(isWalletRoute(window.location.hash))
       window.scrollTo(0, 0)
     }
     window.addEventListener('hashchange', onHashChange)
@@ -113,6 +121,7 @@ function App() {
 
   useEffect(() => {
     if (!user) {
+      setWalletBalance(null)
       return
     }
     fetch(`${apiURL}/api/health`)
@@ -123,6 +132,21 @@ function App() {
       })
       .catch(() => setBackendStatus('offline'))
   }, [user])
+
+  useEffect(() => {
+    if (!user) {
+      return
+    }
+    fetch(`${apiURL}/api/wallet`, { credentials: 'include' })
+      .then(async (response) => {
+        if (!response.ok) {
+          throw new Error('Unable to load wallet.')
+        }
+        return (await response.json()) as { balance: number }
+      })
+      .then((data) => setWalletBalance(data.balance))
+      .catch(() => setWalletBalance(null))
+  }, [user, walletRoute])
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -375,6 +399,11 @@ function App() {
           <span>EarnSaga <em>Lite</em></span>
         </a>
         <div className="account-actions">
+          <a className="wallet-link" href="#/wallet">
+            Wallet {walletBalance !== null && (
+              <strong>{walletBalance.toLocaleString(undefined, { maximumFractionDigits: 2 })}</strong>
+            )}
+          </a>
           <span className="user-name">{user.name}</span>
           <button className="logout-button" type="button" onClick={() => void handleLogout()}>
             Sign out
@@ -384,6 +413,8 @@ function App() {
 
       {offerId !== null ? (
         <OfferDetailPage apiURL={apiURL} offerId={offerId} onUnauthorized={handleUnauthorized} />
+      ) : walletRoute ? (
+        <WalletPage apiURL={apiURL} balance={walletBalance} onUnauthorized={handleUnauthorized} />
       ) : (
       <>
       <section className="dashboard-heading">

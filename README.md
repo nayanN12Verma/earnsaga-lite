@@ -16,6 +16,8 @@ Phase 1 is in progress:
 - Google Sign-In with JWT sessions
 - PubScale offer sync, backend search, platform filters, soft onboarding, and an optional 3-question profile survey
 - Offer details page and an idempotent "Start Offer" flow (one start per user per offer, PubScale tracking URL with the user's ID)
+- Signed PubScale S2S callback with token idempotency, wallet credits, goal completion, and callback audit logs
+- Wallet balance and transaction history page with credit/debit filters and pagination
 
 ## PubScale sandbox offers
 
@@ -75,6 +77,18 @@ npm run dev
 ```
 
 The frontend is available at `http://localhost:5173`.
+
+### Callback and wallet testing
+
+PubScale sends a callback to `GET /api/callbacks/pubscale` with
+`user_id`, `value`, `token`, and `signature`. The server verifies
+`MD5(secret.user_id.int(value).token)`, credits the wallet inside a database
+transaction, and returns `200` for both a new callback and a safe duplicate.
+Optional callback IP protection is controlled by
+`PUBSCALE_IP_WHITELIST_ENABLED`; it is disabled in local development.
+
+After signing in, open `#/wallet` or use the Wallet chip in the top navigation
+to see the current Coins balance and chronological transactions.
 
 ## Environment variables
 

@@ -620,10 +620,10 @@ Frontend pages: `/login`, `/` (offers), `/offers/:id`, `/wallet`, `/leaderboard`
 - Transaction history order + pagination + filter
 
 **Done कब मानें**
-- [ ] Fake callback (सही signature) → wallet बढ़ता है, transaction बनता है, goal ✓
-- [ ] Same callback दोबारा → कोई extra coins नहीं
-- [ ] गलत signature → reject
-- [ ] Wallet page पर balance और history
+- [x] Fake callback (सही signature) → wallet बढ़ता है, transaction बनता है, goal ✓
+- [x] Same callback दोबारा → कोई extra coins नहीं
+- [x] गलत signature → reject
+- [x] Wallet page पर balance और history
 
 ---
 
@@ -832,19 +832,19 @@ Frontend pages: `/login`, `/` (offers), `/offers/:id`, `/wallet`, `/leaderboard`
 | 5c | trk_url में user ID replace | 6 | ✅ |
 | 5d | Advertiser पर redirect | 6 | ✅ |
 | 5e | दोबारा start → current state, no error | 6 | ✅ |
-| 6a | GET callback receive | 7 | ⬜ |
-| 6b | Signature verify (MD5) | 7 | ⬜ |
-| 6c | Token idempotency | 7 | ⬜ |
-| 6d | user_id से user, value से credit | 7 | ⬜ |
-| 6e | Goal completed mark | 7 | ⬜ |
-| 6f | 2xx response | 7 | ⬜ |
-| 6g | IP whitelist (optional) | 7 | ⬜ |
+| 6a | GET callback receive | 7 | ✅ |
+| 6b | Signature verify (MD5) | 7 | ✅ |
+| 6c | Token idempotency | 7 | ✅ |
+| 6d | user_id से user, value से credit | 7 | ✅ |
+| 6e | Goal completed mark | 7 | ✅ |
+| 6f | 2xx response | 7 | ✅ |
+| 6g | IP whitelist (optional) | 7 | ✅ |
 | 6h | PubScale dashboard में callback configure | 11 | ⬜ |
-| 7a | हर user का wallet | 2, 7 | ⬜ |
-| 7b | Transaction record + balance update | 7 | ⬜ |
-| 7c | Transaction: amount, offer/goal, timestamp, user, type | 7 | ⬜ |
-| 7d | Wallet page: balance + history | 7 | ⬜ |
-| 7e | Optional: debits, filters, pagination | 7 | ⬜ |
+| 7a | हर user का wallet | 2, 7 | ✅ |
+| 7b | Transaction record + balance update | 7 | ✅ |
+| 7c | Transaction: amount, offer/goal, timestamp, user, type | 7 | ✅ |
+| 7d | Wallet page: balance + history | 7 | ✅ |
+| 7e | Optional: debits, filters, pagination | 7 | ✅ |
 | 8a | Daily/Weekly/All-Time (UTC resets) | 8 | ⬜ |
 | 8b | Name/avatar, rank, coins, top 50 | 8 | ⬜ |
 | 8c | Redis Sorted Sets, हर load पर DB नहीं | 8 | ⬜ |

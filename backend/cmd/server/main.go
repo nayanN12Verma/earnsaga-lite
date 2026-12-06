@@ -8,16 +8,19 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/joho/godotenv"
 	"github.com/nayanN12Verma/earnsaga-lite/backend/internal/auth"
+	"github.com/nayanN12Verma/earnsaga-lite/backend/internal/callbacks"
 	"github.com/nayanN12Verma/earnsaga-lite/backend/internal/offers"
 	"github.com/nayanN12Verma/earnsaga-lite/backend/internal/preferences"
 	"github.com/nayanN12Verma/earnsaga-lite/backend/internal/pubscale"
 	"github.com/nayanN12Verma/earnsaga-lite/backend/internal/survey"
+	"github.com/nayanN12Verma/earnsaga-lite/backend/internal/wallet"
 	"github.com/redis/go-redis/v9"
 )
 
@@ -34,25 +37,33 @@ type config struct {
 	pubscalePubKey string
 	offerSyncEvery time.Duration
 	// Also sync PubScale's sandbox test offers (needed to test a sandbox app end to end).
-	includeSandbox bool
+	includeSandbox             bool
+	callbackSecret             string
+	callbackIPWhitelistEnabled bool
+	callbackAllowedIPs         []string
+	trustedProxyHeader         bool
 }
 
 func main() {
 	_ = godotenv.Load()
 
 	cfg := config{
-		port:           getenv("PORT", "8080"),
-		databaseURL:    getenv("DATABASE_URL", "postgres://earnsaga:earnsaga_dev_password@localhost:5433/earnsaga?sslmode=disable"),
-		redisURL:       getenv("REDIS_URL", "redis://localhost:6379/0"),
-		frontendURL:    getenv("FRONTEND_URL", "http://localhost:5173"),
-		googleClientID: getenv("GOOGLE_CLIENT_ID", ""),
-		jwtSecret:      getenv("JWT_SECRET", ""),
-		jwtTTL:         parseDuration(getenv("JWT_TTL", "168h"), 7*24*time.Hour),
-		secureCookies:  getenv("COOKIE_SECURE", "false") == "true",
-		pubscaleAppID:  getenv("PUBSCALE_APP_ID", ""),
-		pubscalePubKey: getenv("PUBSCALE_PUB_KEY", ""),
-		offerSyncEvery: parseDuration(getenv("OFFER_SYNC_INTERVAL", "5m"), 5*time.Minute),
-		includeSandbox: getenv("PUBSCALE_INCLUDE_SANDBOX", "true") == "true",
+		port:                       getenv("PORT", "8080"),
+		databaseURL:                getenv("DATABASE_URL", "postgres://earnsaga:earnsaga_dev_password@localhost:5433/earnsaga?sslmode=disable"),
+		redisURL:                   getenv("REDIS_URL", "redis://localhost:6379/0"),
+		frontendURL:                getenv("FRONTEND_URL", "http://localhost:5173"),
+		googleClientID:             getenv("GOOGLE_CLIENT_ID", ""),
+		jwtSecret:                  getenv("JWT_SECRET", ""),
+		jwtTTL:                     parseDuration(getenv("JWT_TTL", "168h"), 7*24*time.Hour),
+		secureCookies:              getenv("COOKIE_SECURE", "false") == "true",
+		pubscaleAppID:              getenv("PUBSCALE_APP_ID", ""),
+		pubscalePubKey:             getenv("PUBSCALE_PUB_KEY", ""),
+		offerSyncEvery:             parseDuration(getenv("OFFER_SYNC_INTERVAL", "5m"), 5*time.Minute),
+		includeSandbox:             getenv("PUBSCALE_INCLUDE_SANDBOX", "true") == "true",
+		callbackSecret:             getenv("PUBSCALE_SECRET_KEY", ""),
+		callbackIPWhitelistEnabled: getenv("PUBSCALE_IP_WHITELIST_ENABLED", "false") == "true",
+		callbackAllowedIPs:         strings.Split(getenv("PUBSCALE_ALLOWED_IPS", "34.100.236.68,34.100.128.195,34.14.172.7"), ","),
+		trustedProxyHeader:         getenv("TRUST_PROXY_HEADERS", "false") == "true",
 	}
 
 	logger := slog.New(slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{
@@ -91,6 +102,13 @@ func main() {
 	offerList := offers.NewListService(db)
 	preferenceService := preferences.NewService(db)
 	surveyService := survey.NewService(db)
+	callbackService := callbacks.NewService(db, callbacks.Config{
+		Secret:             cfg.callbackSecret,
+		WhitelistEnabled:   cfg.callbackIPWhitelistEnabled,
+		AllowedIPs:         cfg.callbackAllowedIPs,
+		TrustedProxyHeader: cfg.trustedProxyHeader,
+	})
+	walletService := wallet.NewService(db)
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/health", healthHandler(db, cache))
@@ -100,6 +118,9 @@ func main() {
 	mux.Handle("GET /api/offers", authService.RequireAuth(offerList.Handler()))
 	mux.Handle("GET /api/offers/{id}", authService.RequireAuth(offers.NewDetailService(db).Handler()))
 	mux.Handle("POST /api/offers/{id}/start", authService.RequireAuth(offers.NewStartService(db).Handler()))
+	mux.Handle("GET /api/callbacks/pubscale", callbackService.Handler())
+	mux.Handle("GET /api/wallet", authService.RequireAuth(walletService.BalanceHandler()))
+	mux.Handle("GET /api/wallet/transactions", authService.RequireAuth(walletService.TransactionsHandler()))
 	mux.Handle("GET /api/preferences", authService.RequireAuth(preferenceService.Handler()))
 	mux.Handle("PUT /api/preferences", authService.RequireAuth(preferenceService.Handler()))
 	mux.Handle("GET /api/survey", authService.RequireAuth(surveyService.GetHandler()))

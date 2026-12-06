@@ -1179,3 +1179,205 @@ a.offer-card {
   font-weight: 700;
   text-transform: uppercase;
 }
+
+.wallet-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.45rem 0.7rem;
+  border: 1px solid #2f5a3f;
+  border-radius: 999px;
+  color: #8fa697;
+  font-size: 0.78rem;
+  text-decoration: none;
+}
+
+.wallet-link:hover {
+  color: #55d28c;
+  border-color: #55d28c;
+}
+
+.wallet-link strong {
+  color: #55d28c;
+}
+
+.wallet-page {
+  width: 100%;
+  max-width: 860px;
+  margin: 2rem auto 4rem;
+}
+
+.wallet-header {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 2rem;
+  margin-bottom: 2rem;
+}
+
+.wallet-header h1 {
+  font-size: clamp(2.5rem, 5vw, 4rem);
+}
+
+.balance-card {
+  min-width: 13rem;
+  padding: 1.25rem 1.5rem;
+  border: 1px solid #2f5a3f;
+  border-radius: 1rem;
+  background: linear-gradient(135deg, #12251a, #111812);
+}
+
+.balance-card span {
+  display: block;
+  margin-bottom: 0.35rem;
+  color: #8fa697;
+  font-size: 0.78rem;
+}
+
+.balance-card strong {
+  color: #55d28c;
+  font-size: 1.8rem;
+}
+
+.balance-card small,
+.transaction-amount small {
+  color: #9ab0a0;
+  font-size: 0.7rem;
+  font-weight: 500;
+}
+
+.transactions-section {
+  padding: clamp(1.25rem, 3vw, 1.75rem);
+  border: 1px solid #203127;
+  border-radius: 1.25rem;
+  background: #0f1511;
+}
+
+.transactions-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.transactions-toolbar h2 {
+  margin: 0;
+  font-size: 1.2rem;
+}
+
+.transaction-filters {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.transaction-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.transaction-row {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.9rem;
+  border: 1px solid #203127;
+  border-radius: 0.85rem;
+  background: #111812;
+}
+
+.transaction-icon {
+  display: grid;
+  width: 2.8rem;
+  height: 2.8rem;
+  flex-shrink: 0;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 0.7rem;
+  color: #55d28c;
+  background: #1b2920;
+  font-weight: 750;
+}
+
+.transaction-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.transaction-details {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.transaction-details strong,
+.transaction-details span,
+.transaction-details time {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.transaction-details strong {
+  color: #eef4ef;
+  font-size: 0.9rem;
+}
+
+.transaction-details span,
+.transaction-details time {
+  color: #8fa697;
+  font-size: 0.75rem;
+}
+
+.transaction-amount {
+  flex-shrink: 0;
+  font-size: 0.9rem;
+}
+
+.transaction-amount.credit {
+  color: #55d28c;
+}
+
+.transaction-amount.debit {
+  color: #ef7878;
+}
+
+.transaction-skeleton {
+  height: 270px;
+  border-radius: 0.85rem;
+  background: linear-gradient(90deg, #111812, #172219, #111812);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s infinite linear;
+}
+
+@media (max-width: 760px) {
+  .wallet-header,
+  .transactions-toolbar {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .balance-card {
+    width: 100%;
+  }
+
+  .transaction-filters {
+    width: 100%;
+  }
+
+  .transaction-filters .platform-chip {
+    flex: 1;
+  }
+
+  .transaction-row {
+    align-items: flex-start;
+  }
+
+  .transaction-amount {
+    margin-left: auto;
+  }
+}
