@@ -44,6 +44,7 @@ type config struct {
 	callbackIPWhitelistEnabled bool
 	callbackAllowedIPs         []string
 	trustedProxyHeader         bool
+	staticDir                  string
 }
 
 func main() {
@@ -66,6 +67,7 @@ func main() {
 		callbackIPWhitelistEnabled: getenv("PUBSCALE_IP_WHITELIST_ENABLED", "false") == "true",
 		callbackAllowedIPs:         strings.Split(getenv("PUBSCALE_ALLOWED_IPS", "34.100.236.68,34.100.128.195,34.14.172.7"), ","),
 		trustedProxyHeader:         getenv("TRUST_PROXY_HEADERS", "false") == "true",
+		staticDir:                  getenv("STATIC_DIR", ""),
 	}
 
 	logger := slog.New(slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{
@@ -138,12 +140,7 @@ func main() {
 	mux.Handle("GET /api/survey", authService.RequireAuth(surveyService.GetHandler()))
 	mux.Handle("PUT /api/survey", authService.RequireAuth(surveyService.SaveHandler()))
 	mux.Handle("POST /api/admin/offers/sync", authService.RequireAdmin(offers.ManualSyncHandler(offerSync)))
-	mux.HandleFunc("GET /", func(w http.ResponseWriter, r *http.Request) {
-		writeJSON(w, http.StatusOK, map[string]string{
-			"service": "earnsaga-backend",
-			"status":  "running",
-		})
-	})
+	mux.Handle("GET /", rootHandler(cfg.staticDir))
 
 	server := &http.Server{
 		Addr:              ":" + cfg.port,
@@ -197,6 +194,23 @@ func healthHandler(db *pgxpool.Pool, cache *redis.Client) http.HandlerFunc {
 			},
 		})
 	}
+}
+
+// rootHandler serves the built React app when STATIC_DIR is set (production:
+// one origin for UI and API, so the session cookie just works). Unknown API
+// paths always get a JSON 404 instead of HTML or a fake "running" response.
+func rootHandler(staticDir string) http.Handler {
+	var files http.Handler
+	if staticDir != "" {
+		files = http.FileServer(http.Dir(staticDir))
+	}
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if files == nil || strings.HasPrefix(r.URL.Path, "/api/") || strings.HasPrefix(r.URL.Path, "/admin/") {
+			writeJSON(w, http.StatusNotFound, map[string]string{"error": "not found"})
+			return
+		}
+		files.ServeHTTP(w, r)
+	})
 }
 
 func withCORS(next http.Handler, frontendURL string) http.Handler {

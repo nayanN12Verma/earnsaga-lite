@@ -1,0 +1,34 @@
+# Render Blueprint: one free web service (Docker). Postgres is on Neon, Redis on Upstash.
+# Secrets are marked sync:false, so you type them in the Render dashboard (never in Git).
+services:
+  - type: web
+    name: earnsaga-lite
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    dockerfilePath: ./Dockerfile
+    envVars:
+      - key: DATABASE_URL        # Neon connection string (sslmode=require)
+        sync: false
+      - key: REDIS_URL           # Upstash, e.g. rediss://default:<password>@<host>:6379
+        sync: false
+      - key: JWT_SECRET          # long random string
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: VITE_GOOGLE_CLIENT_ID   # same value; baked into the React build
+        sync: false
+      - key: PUBSCALE_APP_ID
+        sync: false
+      - key: PUBSCALE_PUB_KEY
+        sync: false
+      - key: PUBSCALE_SECRET_KEY
+        sync: false
+      - key: FRONTEND_URL        # the public https URL of this service
+        sync: false
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: PUBSCALE_INCLUDE_SANDBOX
+        value: "true"
+      - key: PUBSCALE_IP_WHITELIST_ENABLED
+        value: "false"

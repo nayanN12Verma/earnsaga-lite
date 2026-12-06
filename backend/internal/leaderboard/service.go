@@ -169,6 +169,9 @@ func (s *Service) StreamHandler() http.Handler {
 			http.Error(w, "streaming unsupported", http.StatusInternalServerError)
 			return
 		}
+		// The server has a short WriteTimeout for normal requests; a live stream
+		// must outlive it, so remove the write deadline for this connection only.
+		_ = http.NewResponseController(w).SetWriteDeadline(time.Time{})
 		w.Header().Set("Content-Type", "text/event-stream")
 		w.Header().Set("Cache-Control", "no-cache")
 		w.Header().Set("Connection", "keep-alive")
