@@ -90,6 +90,17 @@ Optional callback IP protection is controlled by
 After signing in, open `#/wallet` or use the Wallet chip in the top navigation
 to see the current Coins balance and chronological transactions.
 
+For local testing, run the signed callback simulator with a real user UUID:
+
+```bash
+cd backend
+chmod +x scripts/simulate_callback.sh
+./scripts/simulate_callback.sh USER_UUID 9.99 unique-token OFFER_ID GOAL_VALUE
+```
+
+The same token can be sent again to verify that it returns `duplicate: true`
+without adding coins a second time.
+
 ## Environment variables
 
 Copy the example files before adding local credentials:
