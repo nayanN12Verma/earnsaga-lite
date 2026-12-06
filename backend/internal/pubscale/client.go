@@ -64,7 +64,9 @@ type Offer struct {
 	OS            string       `json:"os"`
 	ConversionCap *Cap         `json:"conversion_cap"`
 	ClickCap      *Cap         `json:"click_cap"`
-	raw           json.RawMessage
+	// Sandbox is set by our client for offers fetched with {"sandbox": true}.
+	Sandbox bool `json:"-"`
+	raw     json.RawMessage
 }
 
 func (o Offer) RawJSON() []byte {
@@ -94,14 +96,25 @@ func NewClient(appID, pubKey string) *Client {
 	}
 }
 
+// FetchAll returns the normal (live) offer inventory.
 func (c *Client) FetchAll(ctx context.Context) ([]Offer, error) {
+	return c.fetch(ctx, false)
+}
+
+// FetchSandbox returns PubScale's sandbox test offers. Their tracking links
+// carry sandbox=true, so clicks and callbacks can be tested end to end.
+func (c *Client) FetchSandbox(ctx context.Context) ([]Offer, error) {
+	return c.fetch(ctx, true)
+}
+
+func (c *Client) fetch(ctx context.Context, sandbox bool) ([]Offer, error) {
 	if c.appID == "" || c.pubKey == "" {
 		return nil, fmt.Errorf("PubScale App ID and Pub-Key are required")
 	}
 
 	var all []Offer
 	for page := 1; ; page++ {
-		offers, err := c.fetchPage(ctx, page)
+		offers, err := c.fetchPage(ctx, page, sandbox)
 		if err != nil {
 			return nil, err
 		}
@@ -116,8 +129,11 @@ func (c *Client) FetchAll(ctx context.Context) ([]Offer, error) {
 	return all, nil
 }
 
-func (c *Client) fetchPage(ctx context.Context, page int) ([]Offer, error) {
-	payload := map[string]int{"page": page, "size": c.pageSize}
+func (c *Client) fetchPage(ctx context.Context, page int, sandbox bool) ([]Offer, error) {
+	payload := map[string]any{"page": page, "size": c.pageSize}
+	if sandbox {
+		payload["sandbox"] = true
+	}
 	body, err := json.Marshal(payload)
 	if err != nil {
 		return nil, fmt.Errorf("encode PubScale request: %w", err)
@@ -154,6 +170,7 @@ func (c *Client) fetchPage(ctx context.Context, page int) ([]Offer, error) {
 		if err != nil {
 			return nil, fmt.Errorf("encode PubScale offer page %d: %w", page, err)
 		}
+		result.Offers[index].Sandbox = sandbox
 		result.Offers[index].raw = rawOffer
 	}
 	return result.Offers, nil

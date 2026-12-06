@@ -17,6 +17,16 @@ Phase 1 is in progress:
 - PubScale offer sync, backend search, platform filters, soft onboarding, and an optional 3-question profile survey
 - Offer details page and an idempotent "Start Offer" flow (one start per user per offer, PubScale tracking URL with the user's ID)
 
+## PubScale sandbox offers
+
+The provided PubScale app (`38002658`) is a sandbox app. Tracking links of its
+normal offers end on PubScale's "offer unavailable" fallback page
+(`err_fb_c_02`), so the sync also fetches PubScale's sandbox test offers
+(API body `{"sandbox": true}`, links contain `sandbox=true`). They are marked
+`is_sandbox`, shown first with a "Test offer" badge, and are the offers to use
+for testing Start Offer and S2S callbacks. Set `PUBSCALE_INCLUDE_SANDBOX=false`
+to turn this off for a production app.
+
 ## Local development
 
 ### Requirements

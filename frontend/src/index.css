@@ -1163,3 +1163,19 @@ a.offer-card {
   display: block;
   margin: 0.6rem auto 0;
 }
+
+.badge-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.test-badge {
+  padding: 0.35rem 0.55rem;
+  border-radius: 999px;
+  color: #0b0d0c;
+  background: #e4bf68;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}

@@ -23,6 +23,7 @@ type OfferSummary struct {
 	OS          string  `json:"os"`
 	PayoutCoins float64 `json:"payout_coins"`
 	GoalCount   int     `json:"goal_count"`
+	IsSandbox   bool    `json:"is_sandbox"`
 	Status      *string `json:"status,omitempty"`
 }
 
@@ -104,6 +105,7 @@ func (s *ListService) List(
 			o.os,
 			o.payout_coins,
 			COUNT(DISTINCT g.id)::int AS goal_count,
+			o.is_sandbox,
 			uo.status
 		FROM offers o
 		LEFT JOIN offer_goals g
@@ -114,7 +116,7 @@ func (s *ListService) List(
 		  AND ($2 = '' OR o.name ILIKE '%' || $2 || '%')
 		  AND ($3 = '' OR o.os = $3)
 		GROUP BY o.id, uo.status
-		ORDER BY o.payout_coins DESC, o.updated_at DESC, o.id DESC
+		ORDER BY o.is_sandbox DESC, o.payout_coins DESC, o.updated_at DESC, o.id DESC
 		LIMIT $4 OFFSET $5
 	`, userID, search, platform, limit, offset)
 	if err != nil {
@@ -139,6 +141,7 @@ func (s *ListService) List(
 			&offer.OS,
 			&offer.PayoutCoins,
 			&offer.GoalCount,
+			&offer.IsSandbox,
 			&offer.Status,
 		); err != nil {
 			return ListResponse{}, err

@@ -31,6 +31,7 @@ type Offer = {
   os: string
   payout_coins: number
   goal_count: number
+  is_sandbox?: boolean
   status?: 'in_progress' | 'completed'
 }
 
@@ -548,7 +549,10 @@ function OfferCard({ offer }: { offer: Offer }) {
         <div className="offer-icon">
           {offer.icon_url ? <img src={offer.icon_url} alt="" /> : <span>{offer.name.charAt(0)}</span>}
         </div>
-        <span className="platform-badge">{offer.os}</span>
+        <span className="badge-group">
+          {offer.is_sandbox && <span className="test-badge">Test offer</span>}
+          <span className="platform-badge">{offer.os}</span>
+        </span>
       </div>
       <h3>{offer.name}</h3>
       <p className="offer-description">{offer.description || 'Complete this offer to earn rewards.'}</p>

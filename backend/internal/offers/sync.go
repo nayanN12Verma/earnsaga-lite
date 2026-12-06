@@ -16,18 +16,34 @@ type SyncResult struct {
 }
 
 type SyncService struct {
-	db     *pgxpool.Pool
-	client *pubscale.Client
+	db             *pgxpool.Pool
+	client         *pubscale.Client
+	includeSandbox bool
 }
 
 func NewSyncService(db *pgxpool.Pool, client *pubscale.Client) *SyncService {
 	return &SyncService{db: db, client: client}
 }
 
+// WithSandbox makes every sync also fetch PubScale's sandbox test offers.
+func (s *SyncService) WithSandbox(enabled bool) *SyncService {
+	s.includeSandbox = enabled
+	return s
+}
+
 func (s *SyncService) Sync(ctx context.Context) (SyncResult, error) {
 	offers, err := s.client.FetchAll(ctx)
 	if err != nil {
 		return SyncResult{}, err
+	}
+	if s.includeSandbox {
+		// Both feeds are merged before deactivation, so one feed never deactivates
+		// the other one's offers. Any failure leaves the inventory unchanged.
+		sandboxOffers, err := s.client.FetchSandbox(ctx)
+		if err != nil {
+			return SyncResult{}, err
+		}
+		offers = append(offers, sandboxOffers...)
 	}
 	if len(offers) == 0 {
 		return SyncResult{}, fmt.Errorf("PubScale returned zero offers; existing inventory was left unchanged")
@@ -94,11 +110,11 @@ func upsertOffer(ctx context.Context, tx pgx.Tx, offer pubscale.Offer) (int64, e
 			landing_url, os, categories, geo_include, geo_exclude, payout_usd,
 			payout_coins, coin_currency, tracking_url, tracking_url_base,
 			conversion_cap_limit, conversion_cap_duration, pubscale_updated_at,
-			raw, is_active, last_synced_at, updated_at
+			raw, is_active, is_sandbox, last_synced_at, updated_at
 		)
 		VALUES (
 			$1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14,
-			$15, $16, $17, $18, $19, $20, $21, NOW(), NOW()
+			$15, $16, $17, $18, $19, $20, $21, $22, NOW(), NOW()
 		)
 		ON CONFLICT (pubscale_offer_id) DO UPDATE SET
 			name = EXCLUDED.name,
@@ -121,6 +137,7 @@ func upsertOffer(ctx context.Context, tx pgx.Tx, offer pubscale.Offer) (int64, e
 			pubscale_updated_at = EXCLUDED.pubscale_updated_at,
 			raw = EXCLUDED.raw,
 			is_active = EXCLUDED.is_active,
+			is_sandbox = EXCLUDED.is_sandbox,
 			last_synced_at = NOW(),
 			updated_at = NOW()
 		RETURNING id
@@ -146,6 +163,7 @@ func upsertOffer(ctx context.Context, tx pgx.Tx, offer pubscale.Offer) (int64, e
 		updatedAt,
 		offer.RawJSON(),
 		isActive,
+		offer.Sandbox,
 	).Scan(&offerID)
 	if err != nil {
 		return 0, fmt.Errorf("upsert offer %s: %w", offer.ID, err)

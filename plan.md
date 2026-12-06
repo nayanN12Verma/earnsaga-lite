@@ -89,6 +89,7 @@ flowchart LR
 | Deployment? | Free: पहली पसंद **Oracle Cloud Always Free VM** (कभी sleep नहीं करता); fallback: Render + Vercel + Neon + Upstash |
 | JWT कहाँ रखें? | httpOnly cookie (JavaScript से चोरी नहीं हो सकता, SSE के साथ भी चलता है) |
 | Post-login onboarding? | EarnSaga जैसा 3-step personalization (gender, age group, device), लेकिन **soft** रखा है: Skip करके भी offers देख सकते हैं; values PostgreSQL में preferences के रूप में रखेंगे |
+| PubScale sandbox offers? | Sandbox app (38002658) के normal 2900+ offers का tracking link PubScale के `err_fb_c_02` ("offer unavailable") fallback पर जाता है। इसलिए sync में API body `{"sandbox": true}` वाले 6 test offers भी जुड़ते हैं (`offers.is_sandbox`, `PUBSCALE_INCLUDE_SANDBOX=true`): उनके links असली Play Store / `pubscale.com/sandbox/quiz` पर जाते हैं और sandbox callbacks देते हैं। List में ये सबसे ऊपर "Test offer" badge के साथ दिखते हैं |
 | Profile survey? | EarnSaga के 7 सवालों में से सिर्फ़ 3 best (incent experience, VPN usage, joining reason); dashboard card से खुलता है, कभी भी Skip / "Not now"; कोई coins नहीं (wallet सिर्फ़ S2S callback से credit होगा) |
 
 ---

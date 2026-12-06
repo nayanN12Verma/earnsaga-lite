@@ -33,6 +33,8 @@ type config struct {
 	pubscaleAppID  string
 	pubscalePubKey string
 	offerSyncEvery time.Duration
+	// Also sync PubScale's sandbox test offers (needed to test a sandbox app end to end).
+	includeSandbox bool
 }
 
 func main() {
@@ -50,6 +52,7 @@ func main() {
 		pubscaleAppID:  getenv("PUBSCALE_APP_ID", ""),
 		pubscalePubKey: getenv("PUBSCALE_PUB_KEY", ""),
 		offerSyncEvery: parseDuration(getenv("OFFER_SYNC_INTERVAL", "5m"), 5*time.Minute),
+		includeSandbox: getenv("PUBSCALE_INCLUDE_SANDBOX", "true") == "true",
 	}
 
 	logger := slog.New(slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{
@@ -83,7 +86,8 @@ func main() {
 		cfg.jwtTTL,
 		cfg.secureCookies,
 	)
-	offerSync := offers.NewSyncService(db, pubscale.NewClient(cfg.pubscaleAppID, cfg.pubscalePubKey))
+	offerSync := offers.NewSyncService(db, pubscale.NewClient(cfg.pubscaleAppID, cfg.pubscalePubKey)).
+		WithSandbox(cfg.includeSandbox)
 	offerList := offers.NewListService(db)
 	preferenceService := preferences.NewService(db)
 	surveyService := survey.NewService(db)

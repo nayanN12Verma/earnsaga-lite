@@ -18,6 +18,7 @@ export type OfferDetail = {
   offer_type: string
   os: string
   payout_coins: number
+  is_sandbox: boolean
   status: OfferStatus
   goals: OfferGoal[]
 }
@@ -174,6 +175,7 @@ function OfferDetailContent({
         <div className="detail-title">
           <div className="detail-badges">
             <span className="platform-badge">{offer.os}</span>
+            {offer.is_sandbox && <span className="test-badge">Test offer</span>}
             {status === 'completed' && <span className="progress-label">Completed</span>}
           </div>
           <h1>{offer.name}</h1>

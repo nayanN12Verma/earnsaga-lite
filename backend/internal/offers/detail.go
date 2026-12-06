@@ -35,6 +35,7 @@ type OfferDetail struct {
 	OfferType   string       `json:"offer_type"`
 	OS          string       `json:"os"`
 	PayoutCoins float64      `json:"payout_coins"`
+	IsSandbox   bool         `json:"is_sandbox"`
 	Status      string       `json:"status"` // not_started | in_progress | completed
 	Goals       []GoalDetail `json:"goals"`
 }
@@ -77,13 +78,13 @@ func (s *DetailService) Get(ctx context.Context, userID string, offerID int64) (
 	var userStatus *string
 	err := s.db.QueryRow(ctx, `
 		SELECT o.id, o.name, o.description, o.icon_url, o.offer_type, o.os,
-		       o.payout_coins, uo.status
+		       o.payout_coins, o.is_sandbox, uo.status
 		FROM offers o
 		LEFT JOIN user_offers uo ON uo.offer_id = o.id AND uo.user_id = $1
 		WHERE o.id = $2 AND (o.is_active = TRUE OR uo.id IS NOT NULL)
 	`, userID, offerID).Scan(
 		&detail.ID, &detail.Name, &detail.Description, &detail.IconURL,
-		&detail.OfferType, &detail.OS, &detail.PayoutCoins, &userStatus,
+		&detail.OfferType, &detail.OS, &detail.PayoutCoins, &detail.IsSandbox, &userStatus,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return OfferDetail{}, ErrOfferNotFound
