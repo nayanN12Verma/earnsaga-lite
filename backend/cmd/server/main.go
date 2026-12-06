@@ -14,6 +14,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/joho/godotenv"
+	"github.com/nayanN12Verma/earnsaga-lite/backend/internal/analytics"
 	"github.com/nayanN12Verma/earnsaga-lite/backend/internal/auth"
 	"github.com/nayanN12Verma/earnsaga-lite/backend/internal/callbacks"
 	"github.com/nayanN12Verma/earnsaga-lite/backend/internal/leaderboard"
@@ -103,6 +104,7 @@ func main() {
 		cfg.jwtTTL,
 		cfg.secureCookies,
 	).WithLoginHook(leaderboardService.CacheProfile)
+	analyticsService := analytics.NewService(db)
 	offerSync := offers.NewSyncService(db, pubscale.NewClient(cfg.pubscaleAppID, cfg.pubscalePubKey)).
 		WithSandbox(cfg.includeSandbox)
 	offerList := offers.NewListService(db)
@@ -129,6 +131,8 @@ func main() {
 	mux.Handle("GET /api/wallet/transactions", authService.RequireAuth(walletService.TransactionsHandler()))
 	mux.Handle("GET /api/leaderboard", authService.RequireAuth(leaderboardService.Handler()))
 	mux.Handle("GET /api/leaderboard/stream", authService.RequireAuth(leaderboardService.StreamHandler()))
+	mux.Handle("POST /api/events", authService.RequireAuth(analyticsService.EventHandler()))
+	mux.Handle("GET /admin/analytics", authService.RequireAdmin(analyticsService.AnalyticsHandler()))
 	mux.Handle("GET /api/preferences", authService.RequireAuth(preferenceService.Handler()))
 	mux.Handle("PUT /api/preferences", authService.RequireAuth(preferenceService.Handler()))
 	mux.Handle("GET /api/survey", authService.RequireAuth(surveyService.GetHandler()))

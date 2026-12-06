@@ -19,6 +19,7 @@ Phase 1 is in progress:
 - Signed PubScale S2S callback with token idempotency, wallet credits, goal completion, and callback audit logs
 - Wallet balance and transaction history page with credit/debit filters and pagination
 - Redis daily/weekly/all-time leaderboard with UTC resets and authenticated SSE updates
+- Admin analytics with secure event ingestion, date/offer filters, CTR, revenue, DAU, and a dashboard at `#/admin`
 
 ## PubScale sandbox offers
 
@@ -108,6 +109,14 @@ Open `#/leaderboard` to see Daily, Weekly, and All-Time rankings. Scores are
 stored in Redis sorted sets; the daily key changes at UTC midnight and the
 weekly key changes each Sunday at UTC midnight. The page opens an authenticated
 SSE stream and updates without a refresh when a reward is credited.
+
+### Analytics
+
+Offer cards send one impression event after at least 50% becomes visible.
+Starting an offer sends a click event, and an authenticated session sends a
+page-view event. Only the logged-in user's own UUID can be used for an event.
+The admin dashboard is available at `#/admin`; the backend endpoint is
+`GET /admin/analytics` and requires `is_admin = true` in PostgreSQL.
 
 ## Environment variables
 

@@ -849,11 +849,11 @@ Frontend pages: `/login`, `/` (offers), `/offers/:id`, `/wallet`, `/leaderboard`
 | 8b | Name/avatar, rank, coins, top 50 | 8 | ✅ |
 | 8c | Redis Sorted Sets, हर load पर DB नहीं | 8 | ✅ |
 | 8d | Real-time (SSE) | 8 | ✅ |
-| 9a | Admin only (DB से manually) | 9 | ⬜ |
-| 9b | Dimensions: date, offer | 9 | ⬜ |
-| 9c | Impressions, clicks, revenue, DAU | 9 | ⬜ |
-| 9d | `/api/events` endpoint | 9 | ⬜ |
-| 9e | `/admin/analytics` endpoint (filters, JSON) | 9 | ⬜ |
+| 9a | Admin only (DB से manually) | 9 | ✅ |
+| 9b | Dimensions: date, offer | 9 | ✅ |
+| 9c | Impressions, clicks, revenue, DAU | 9 | ✅ |
+| 9d | `/api/events` endpoint | 9 | ✅ |
+| 9e | `/admin/analytics` endpoint (filters, JSON) | 9 | ✅ |
 | 10 | सभी features के automated tests | 10 | ⬜ |
 | S1 | Private GitHub repo + collaborators | 12 | ⬜ |
 | S2 | Deploy + public link | 11 | ⬜ |

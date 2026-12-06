@@ -35,10 +35,12 @@ export function OfferDetailPage({
   offerId,
   apiURL,
   onUnauthorized,
+  onOfferClick,
 }: {
   offerId: number
   apiURL: string
   onUnauthorized: () => void
+  onOfferClick: () => void
 }) {
   const [state, setState] = useState<LoadState>({ kind: 'loading' })
 
@@ -88,6 +90,7 @@ export function OfferDetailPage({
           offer={state.offer}
           apiURL={apiURL}
           onUnauthorized={onUnauthorized}
+          onOfferClick={onOfferClick}
         />
       )}
     </section>
@@ -104,10 +107,12 @@ function OfferDetailContent({
   offer,
   apiURL,
   onUnauthorized,
+  onOfferClick,
 }: {
   offer: OfferDetail
   apiURL: string
   onUnauthorized: () => void
+  onOfferClick: () => void
 }) {
   const [expanded, setExpanded] = useState(false)
   const [status, setStatus] = useState<OfferStatus>(offer.status)
@@ -122,6 +127,7 @@ function OfferDetailContent({
     }
     setStarting(true)
     setStartError('')
+    onOfferClick()
     // Open the tab right now, inside the click, so popup blockers allow it.
     // Once the API answers we point this tab at the advertiser's tracking URL.
     const tab = window.open('', '_blank')

@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { GoogleLogin } from '@react-oauth/google'
+import { AdminAnalyticsPage } from './AdminAnalyticsPage'
 import { OfferDetailPage } from './OfferDetailPage'
 import { LeaderboardPage } from './LeaderboardPage'
 import { WalletPage } from './WalletPage'
@@ -77,11 +78,35 @@ function isLeaderboardRoute(hash: string): boolean {
   return hash === '#/leaderboard'
 }
 
+function isAdminRoute(hash: string): boolean {
+  return hash === '#/admin'
+}
+
+async function sendAnalyticsEvent(
+  apiURL: string,
+  userID: string,
+  eventType: 'impression' | 'click' | 'page_view',
+  offerID: number | null,
+) {
+  await fetch(`${apiURL}/api/events`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'include',
+    body: JSON.stringify({
+      event_type: eventType,
+      offer_id: offerID,
+      user_id: userID,
+      timestamp: new Date().toISOString(),
+    }),
+  }).catch(() => undefined)
+}
+
 function App() {
   const [user, setUser] = useState<User | null>(null)
   const [offerId, setOfferId] = useState<number | null>(() => parseOfferId(window.location.hash))
   const [walletRoute, setWalletRoute] = useState(() => isWalletRoute(window.location.hash))
   const [leaderboardRoute, setLeaderboardRoute] = useState(() => isLeaderboardRoute(window.location.hash))
+  const [adminRoute, setAdminRoute] = useState(() => isAdminRoute(window.location.hash))
   const [walletBalance, setWalletBalance] = useState<number | null>(null)
   const handleUnauthorized = useCallback(() => setUser(null), [])
 
@@ -90,6 +115,7 @@ function App() {
       setOfferId(parseOfferId(window.location.hash))
       setWalletRoute(isWalletRoute(window.location.hash))
       setLeaderboardRoute(isLeaderboardRoute(window.location.hash))
+      setAdminRoute(isAdminRoute(window.location.hash))
       window.scrollTo(0, 0)
     }
     window.addEventListener('hashchange', onHashChange)
@@ -138,6 +164,13 @@ function App() {
         setBackendStatus(response.ok ? 'online' : 'offline')
       })
       .catch(() => setBackendStatus('offline'))
+  }, [user])
+
+  useEffect(() => {
+    if (!user) {
+      return
+    }
+    void sendAnalyticsEvent(apiURL, user.id, 'page_view', null)
   }, [user])
 
   useEffect(() => {
@@ -407,6 +440,7 @@ function App() {
         </a>
         <div className="account-actions">
           <a className="nav-link" href="#/leaderboard">Leaderboard</a>
+          {user.is_admin && <a className="nav-link" href="#/admin">Analytics</a>}
           <a className="wallet-link" href="#/wallet">
             Wallet {walletBalance !== null && (
               <strong>{walletBalance.toLocaleString(undefined, { maximumFractionDigits: 2 })}</strong>
@@ -420,11 +454,18 @@ function App() {
       </nav>
 
       {offerId !== null ? (
-        <OfferDetailPage apiURL={apiURL} offerId={offerId} onUnauthorized={handleUnauthorized} />
+        <OfferDetailPage
+          apiURL={apiURL}
+          offerId={offerId}
+          onUnauthorized={handleUnauthorized}
+          onOfferClick={() => void sendAnalyticsEvent(apiURL, user.id, 'click', offerId)}
+        />
       ) : walletRoute ? (
         <WalletPage apiURL={apiURL} balance={walletBalance} onUnauthorized={handleUnauthorized} />
       ) : leaderboardRoute ? (
         <LeaderboardPage apiURL={apiURL} onUnauthorized={handleUnauthorized} />
+      ) : adminRoute ? (
+        <AdminAnalyticsPage apiURL={apiURL} onUnauthorized={handleUnauthorized} />
       ) : (
       <>
       <section className="dashboard-heading">
@@ -508,7 +549,13 @@ function App() {
         )}
         {!offersLoading && !offersError && offers.length > 0 && (
           <div className="offer-grid">
-            {offers.map((offer) => <OfferCard key={offer.id} offer={offer} />)}
+            {offers.map((offer) => (
+              <OfferCard
+                key={offer.id}
+                offer={offer}
+                onImpression={() => void sendAnalyticsEvent(apiURL, user.id, 'impression', offer.id)}
+              />
+            ))}
           </div>
         )}
 
@@ -580,12 +627,31 @@ function detectPlatform(): Platform {
   return 'web'
 }
 
-function OfferCard({ offer }: { offer: Offer }) {
+function OfferCard({ offer, onImpression }: { offer: Offer; onImpression: () => void }) {
+  const cardRef = useRef<HTMLAnchorElement>(null)
+  const impressionSent = useRef(false)
+
+  useEffect(() => {
+    const card = cardRef.current
+    if (!card || typeof IntersectionObserver === 'undefined') {
+      return
+    }
+    const observer = new IntersectionObserver((entries) => {
+      if (!impressionSent.current && entries.some((entry) => entry.isIntersecting && entry.intersectionRatio >= 0.5)) {
+        impressionSent.current = true
+        onImpression()
+        observer.disconnect()
+      }
+    }, { threshold: [0.5] })
+    observer.observe(card)
+    return () => observer.disconnect()
+  }, [onImpression])
+
   const payout = offer.payout_coins.toLocaleString(undefined, {
     maximumFractionDigits: 2,
   })
   return (
-    <a className="offer-card" href={`#/offers/${offer.id}`} aria-label={`View ${offer.name}`}>
+    <a ref={cardRef} className="offer-card" href={`#/offers/${offer.id}`} aria-label={`View ${offer.name}`}>
       <div className="offer-card-top">
         <div className="offer-icon">
           {offer.icon_url ? <img src={offer.icon_url} alt="" /> : <span>{offer.name.charAt(0)}</span>}
