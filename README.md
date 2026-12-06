@@ -75,6 +75,7 @@ TEST_DATABASE_URL='postgres://earnsaga:earnsaga_dev_password@localhost:5433/earn
 ```bash
 cd frontend
 npm install
+npm test
 npm run dev
 ```
 
@@ -129,3 +130,6 @@ cp frontend/.env.example frontend/.env
 
 Never commit `.env` files, Google client secrets, PubScale secrets, or downloaded
 credential JSON files.
+
+GitHub Actions runs the same backend race/coverage tests, frontend Vitest tests,
+and production build on every push and pull request.

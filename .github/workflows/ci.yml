@@ -1,0 +1,74 @@
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: earnsaga
+          POSTGRES_USER: earnsaga
+          POSTGRES_PASSWORD: earnsaga_dev_password
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U earnsaga -d earnsaga"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.27.x"
+          cache-dependency-path: backend/go.sum
+      - name: Apply database migrations
+        uses: arigaio/setup-migrate@v2
+        with:
+          version: v4.17.1
+      - name: Migrate database
+        working-directory: backend
+        run: migrate -path migrations -database 'postgres://earnsaga:earnsaga_dev_password@localhost:5433/earnsaga?sslmode=disable' up
+      - name: Test backend with race detector and coverage
+        working-directory: backend
+        env:
+          TEST_DATABASE_URL: postgres://earnsaga:earnsaga_dev_password@localhost:5433/earnsaga?sslmode=disable
+          TEST_REDIS_URL: redis://localhost:6379/0
+        run: go test -race -coverprofile=coverage.out ./...
+      - name: Print backend coverage
+        working-directory: backend
+        run: go tool cover -func=coverage.out
+
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+      - name: Run frontend tests
+        working-directory: frontend
+        run: npm test -- --reporter=verbose
+      - name: Build frontend
+        working-directory: frontend
+        run: npm run build
