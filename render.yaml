@@ -16,8 +16,6 @@ services:
         sync: false
       - key: GOOGLE_CLIENT_ID
         sync: false
-      - key: VITE_GOOGLE_CLIENT_ID   # same value; baked into the React build
-        sync: false
       - key: PUBSCALE_APP_ID
         sync: false
       - key: PUBSCALE_PUB_KEY
