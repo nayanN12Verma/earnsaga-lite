@@ -1152,3 +1152,14 @@ a.offer-card {
   from { background-position: 200% 0; }
   to { background-position: -200% 0; }
 }
+
+.detail-cta-desktop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.detail-cta-sticky .link-button {
+  display: block;
+  margin: 0.6rem auto 0;
+}

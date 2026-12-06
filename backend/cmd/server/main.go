@@ -95,6 +95,7 @@ func main() {
 	mux.Handle("POST /api/auth/logout", authService.RequireAuth(authService.LogoutHandler()))
 	mux.Handle("GET /api/offers", authService.RequireAuth(offerList.Handler()))
 	mux.Handle("GET /api/offers/{id}", authService.RequireAuth(offers.NewDetailService(db).Handler()))
+	mux.Handle("POST /api/offers/{id}/start", authService.RequireAuth(offers.NewStartService(db).Handler()))
 	mux.Handle("GET /api/preferences", authService.RequireAuth(preferenceService.Handler()))
 	mux.Handle("PUT /api/preferences", authService.RequireAuth(preferenceService.Handler()))
 	mux.Handle("GET /api/survey", authService.RequireAuth(surveyService.GetHandler()))

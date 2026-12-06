@@ -15,6 +15,7 @@ Phase 1 is in progress:
 - `/api/health` dependency check
 - Google Sign-In with JWT sessions
 - PubScale offer sync, backend search, platform filters, soft onboarding, and an optional 3-question profile survey
+- Offer details page and an idempotent "Start Offer" flow (one start per user per offer, PubScale tracking URL with the user's ID)
 
 ## Local development
 
@@ -42,6 +43,18 @@ go run ./cmd/server
 The backend health endpoint is available at `http://localhost:8080/api/health`.
 The Docker PostgreSQL database is mapped to host port `5433` so it does not
 conflict with an existing local PostgreSQL installation.
+
+### Run the backend tests
+
+Unit tests run without any services. Database integration tests (for example the
+concurrent "Start Offer" test) run when `TEST_DATABASE_URL` points to a migrated
+PostgreSQL and are skipped otherwise:
+
+```bash
+cd backend
+TEST_DATABASE_URL='postgres://earnsaga:earnsaga_dev_password@localhost:5433/earnsaga?sslmode=disable' \
+  go test -race ./...
+```
 
 ### Run the frontend
 

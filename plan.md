@@ -268,6 +268,7 @@ erDiagram
 | GET | `/api/auth/me` | User | logged-in user की info |
 | POST | `/api/auth/logout` | User | cookie हटाना |
 | GET | `/api/offers/{id}` | User | offer details + goals (क्रम में) + user status + goal-wise completed |
+| POST | `/api/offers/{id}/start` | User | idempotent start; tracking URL में user ID; repeat पर वही state (200) |
 | GET | `/api/preferences` | User | onboarding preferences और status |
 | PUT | `/api/preferences` | User | onboarding complete या skip save करना |
 | GET | `/api/survey` | User | optional 3-question profile survey का status/answers |
@@ -550,8 +551,8 @@ Frontend pages: `/login`, `/` (offers), `/offers/:id`, `/wallet`, `/leaderboard`
 - URL replacement के unit tests (सारे placeholders)
 
 **Done कब मानें**
-- [ ] Start पर PubScale tracking URL खुलता है जिसमें हमारी user ID है
-- [ ] दोबारा start → current state, कोई error नहीं
+- [x] Start पर PubScale tracking URL खुलता है जिसमें हमारी user ID है
+- [x] दोबारा start → current state, कोई error नहीं
 
 ---
 
@@ -824,12 +825,12 @@ Frontend pages: `/login`, `/` (offers), `/offers/:id`, `/wallet`, `/leaderboard`
 | 3b | नाम से search, backend से | 4 | ✅ |
 | 4a | Name, icon, description, total payout, goals | 5 | ✅ |
 | 4b | Goal: title, instructions, reward | 5 | ✅ |
-| 4c | CTA: Start Offer / In Progress | 5 | 🟡 (In Progress/Completed ✅, Start click Phase 6) |
-| 5a | Start record | 6 | ⬜ |
-| 5b | एक start प्रति user प्रति offer | 6 | ⬜ |
-| 5c | trk_url में user ID replace | 6 | ⬜ |
-| 5d | Advertiser पर redirect | 6 | ⬜ |
-| 5e | दोबारा start → current state, no error | 6 | ⬜ |
+| 4c | CTA: Start Offer / In Progress | 5 | ✅ |
+| 5a | Start record | 6 | ✅ |
+| 5b | एक start प्रति user प्रति offer | 6 | ✅ |
+| 5c | trk_url में user ID replace | 6 | ✅ |
+| 5d | Advertiser पर redirect | 6 | ✅ |
+| 5e | दोबारा start → current state, no error | 6 | ✅ |
 | 6a | GET callback receive | 7 | ⬜ |
 | 6b | Signature verify (MD5) | 7 | ⬜ |
 | 6c | Token idempotency | 7 | ⬜ |

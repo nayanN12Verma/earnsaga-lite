@@ -82,13 +82,83 @@ export function OfferDetailPage({
         <p className="state-message">This offer is not available any more.</p>
       )}
       {state.kind === 'error' && <p className="state-message error-state">{state.message}</p>}
-      {state.kind === 'ready' && <OfferDetailContent offer={state.offer} />}
+      {state.kind === 'ready' && (
+        <OfferDetailContent
+          offer={state.offer}
+          apiURL={apiURL}
+          onUnauthorized={onUnauthorized}
+        />
+      )}
     </section>
   )
 }
 
-function OfferDetailContent({ offer }: { offer: OfferDetail }) {
+type StartResponse = {
+  status: 'in_progress' | 'completed'
+  tracking_url: string
+  already_started: boolean
+}
+
+function OfferDetailContent({
+  offer,
+  apiURL,
+  onUnauthorized,
+}: {
+  offer: OfferDetail
+  apiURL: string
+  onUnauthorized: () => void
+}) {
   const [expanded, setExpanded] = useState(false)
+  const [status, setStatus] = useState<OfferStatus>(offer.status)
+  const [starting, setStarting] = useState(false)
+  const [startError, setStartError] = useState('')
+
+  // Start (or re-open) the offer. The API is idempotent, so calling it again for an
+  // offer that is already started just returns the saved tracking URL - never an error.
+  async function openOffer() {
+    if (starting) {
+      return
+    }
+    setStarting(true)
+    setStartError('')
+    // Open the tab right now, inside the click, so popup blockers allow it.
+    // Once the API answers we point this tab at the advertiser's tracking URL.
+    const tab = window.open('', '_blank')
+    if (tab) {
+      tab.opener = null
+    }
+    try {
+      const response = await fetch(`${apiURL}/api/offers/${offer.id}/start`, {
+        method: 'POST',
+        credentials: 'include',
+      })
+      if (response.status === 401) {
+        tab?.close()
+        onUnauthorized()
+        return
+      }
+      if (response.status === 409) {
+        throw new Error('This offer is no longer available.')
+      }
+      if (!response.ok) {
+        throw new Error('Unable to start this offer. Please try again.')
+      }
+      const data = (await response.json()) as StartResponse
+      setStatus(data.status)
+      if (tab) {
+        tab.location.href = data.tracking_url
+      } else {
+        // The browser blocked the new tab; fall back to the current one.
+        window.location.href = data.tracking_url
+      }
+    } catch (error) {
+      tab?.close()
+      setStartError(error instanceof Error ? error.message : 'Unable to start this offer.')
+    } finally {
+      setStarting(false)
+    }
+  }
+
   const payout = formatCoins(offer.payout_coins)
   const isLong = offer.description.length > DESCRIPTION_PREVIEW_LENGTH
   const description = offer.description || 'Complete the steps below to earn rewards.'
@@ -104,7 +174,7 @@ function OfferDetailContent({ offer }: { offer: OfferDetail }) {
         <div className="detail-title">
           <div className="detail-badges">
             <span className="platform-badge">{offer.os}</span>
-            {offer.status === 'completed' && <span className="progress-label">Completed</span>}
+            {status === 'completed' && <span className="progress-label">Completed</span>}
           </div>
           <h1>{offer.name}</h1>
           <div className="detail-payout">
@@ -113,9 +183,15 @@ function OfferDetailContent({ offer }: { offer: OfferDetail }) {
           </div>
         </div>
         <div className="detail-cta-desktop">
-          <OfferCTA status={offer.status} />
+          <OfferCTA status={status} busy={starting} onStart={() => void openOffer()} />
+          {status === 'in_progress' && (
+            <button className="link-button" type="button" onClick={() => void openOffer()}>
+              Continue in a new tab ↗
+            </button>
+          )}
         </div>
       </header>
+      {startError && <p className="auth-error" role="alert">{startError}</p>}
 
       <section className="detail-block" aria-labelledby="about-heading">
         <h2 id="about-heading">About this offer</h2>
@@ -154,13 +230,26 @@ function OfferDetailContent({ offer }: { offer: OfferDetail }) {
       </section>
 
       <div className="detail-cta-sticky">
-        <OfferCTA status={offer.status} />
+        <OfferCTA status={status} busy={starting} onStart={() => void openOffer()} />
+        {status === 'in_progress' && (
+          <button className="link-button" type="button" onClick={() => void openOffer()}>
+            Continue in a new tab ↗
+          </button>
+        )}
       </div>
     </>
   )
 }
 
-export function OfferCTA({ status, onStart }: { status: OfferStatus; onStart?: () => void }) {
+export function OfferCTA({
+  status,
+  busy,
+  onStart,
+}: {
+  status: OfferStatus
+  busy?: boolean
+  onStart?: () => void
+}) {
   if (status === 'completed') {
     return <button className="cta-button completed" type="button" disabled>Completed</button>
   }
@@ -168,8 +257,8 @@ export function OfferCTA({ status, onStart }: { status: OfferStatus; onStart?: (
     return <button className="cta-button in-progress" type="button" disabled>In Progress</button>
   }
   return (
-    <button className="cta-button" type="button" onClick={onStart} disabled={!onStart}>
-      Start Offer
+    <button className="cta-button" type="button" onClick={onStart} disabled={!onStart || busy}>
+      {busy ? 'Starting…' : 'Start Offer'}
     </button>
   )
 }
