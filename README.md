@@ -5,8 +5,30 @@ start them, and receive coins in a wallet through PubScale server-to-server (S2S
 callbacks, with a real-time leaderboard and an admin analytics dashboard.
 
 **Live app:** https://earnsaga-lite-m7qm.onrender.com
-(Render free tier; it is kept awake by a 5-minute health ping, but the very first
-request after a long idle period can still take a few seconds.)
+(Render free tier. A 5-minute health ping keeps it awake, but if the very first
+request after a long idle period is slow, wait up to about 30 seconds and reload.)
+
+## Quick guide for reviewers
+
+1. Open the live app and click **Sign in with Google** (any Google account works;
+   a new user and wallet are created on first login).
+2. Browse **Offers**, use the search box (the search runs on the backend), and open
+   an offer to see its goals.
+3. PubScale's sandbox feed is used. Offers marked **Test offer** are PubScale's
+   sandbox offers and are the ones to try. Click **Start Offer**; you are sent to
+   the advertiser URL with your user ID substituted for `{your_user_id}`. Starting
+   the same offer again just shows its current state ("In Progress").
+4. When PubScale completes a goal it calls
+   `GET /api/callbacks/pubscale` (signature `MD5(secret.user_id.int(value).token)`).
+   The callback is idempotent per `token`, credits the wallet, and marks the goal
+   completed. Check **Wallet** (balance + transaction history) and **Leaderboard**
+   (daily / weekly / all-time, updates live without a refresh).
+5. **Admin analytics:** `naydarbar@gmail.com` is an admin. After signing in with that
+   account, open **Analytics** in the top navigation (`#/admin`). The data is served by
+   `GET /admin/analytics`; the frontend sends events to `POST /api/events`.
+   Other users get `403`.
+6. To run the automated tests locally, see [Run the tests](#run-the-tests). The same
+   tests run in GitHub Actions on every push.
 
 ## Tech stack
 
@@ -65,7 +87,7 @@ middleware that requires a user in the context).
 | 10 | Automated tests for all features | `*_test.go`, `*.test.tsx` | Full-journey tests in `backend/internal/flow`; CI runs everything |
 | Extra | Onboarding preferences and optional survey | `internal/preferences`, `internal/survey` | `flow`: `TestOnboardingAndSurveyCanBeCompletedOrSkipped` |
 
-Backend statement coverage across `internal/...` is about **68%**
+Backend statement coverage across `internal/...` is about **72%**
 (`go test -coverpkg=./internal/... ./...`).
 
 ## Design decisions
