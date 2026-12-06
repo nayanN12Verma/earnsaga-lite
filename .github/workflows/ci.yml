@@ -37,10 +37,11 @@ jobs:
         with:
           go-version: "1.27.x"
           cache-dependency-path: backend/go.sum
-      - name: Apply database migrations
-        uses: arigaio/setup-migrate@v2
-        with:
-          version: v4.17.1
+      - name: Install golang-migrate
+        run: |
+          curl -sSL https://github.com/golang-migrate/migrate/releases/download/v4.17.1/migrate.linux-amd64.tar.gz | tar xz
+          sudo mv migrate /usr/local/bin/migrate
+          migrate -version
       - name: Migrate database
         working-directory: backend
         run: migrate -path migrations -database 'postgres://earnsaga:earnsaga_dev_password@localhost:5433/earnsaga?sslmode=disable' up
